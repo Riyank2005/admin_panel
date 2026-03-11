@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Users, ShieldAlert, Globe } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 
 const WorldMapSvg = ({ children }) => (
     <svg viewBox="0 0 1000 500" className="w-full h-full opacity-60">
@@ -46,13 +47,34 @@ const WorldMapSvg = ({ children }) => (
 );
 
 export function SentinelMap() {
+    const { user: authUser, handleUnauthorized } = useAuth();
     const [users, setUsers] = useState([]);
     const [threats, setThreats] = useState([]);
 
     useEffect(() => {
         const fetchUserData = async () => {
             try {
-                const response = await fetch('/api/users');
+                const response = await fetch('/api/users', {
+                    headers: {
+                        'Authorization': `Bearer ${authUser?.token}`
+                    }
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    let errorData;
+                    try {
+                        errorData = JSON.parse(errorText);
+                    } catch (e) {
+                        // Not JSON
+                    }
+
+                    if (errorData && handleUnauthorized(errorData)) {
+                        return;
+                    }
+                    return;
+                }
+
                 const data = await response.json();
                 const userList = Array.isArray(data.users) ? data.users : [];
                 setUsers(userList);
@@ -70,9 +92,9 @@ export function SentinelMap() {
         };
 
         fetchUserData();
-        const interval = setInterval(fetchUserData, 15000); // Live poll
+        const interval = setInterval(fetchUserData, 20000); // Live poll
         return () => clearInterval(interval);
-    }, []);
+    }, [authUser]);
 
     // Convert Lat/Lon to SVG Coordinates
     // Approximate Equirectangular projection mapping for the 1000x500 viewBox

@@ -39,8 +39,10 @@ import {
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { LiveGamesTable } from "@/components/dashboard/LiveGamesTable";
+import { useAuth } from "@/context/AuthContext";
 
 export default function Games() {
+  const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [games, setGames] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -87,7 +89,11 @@ export default function Games() {
     try {
       setLoading(true);
       const queryString = buildQueryParams();
-      const response = await fetch(`/api/games?${queryString}`);
+      const response = await fetch(`/api/games?${queryString}`, {
+        headers: {
+          'Authorization': `Bearer ${user?.token}`
+        }
+      });
       if (!response.ok) throw new Error("Failed to fetch games");
       const data = await response.json();
       setGames(Array.isArray(data.games) ? data.games : []);
@@ -118,7 +124,10 @@ export default function Games() {
     try {
       const response = await fetch("/api/games/bulk", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${user?.token}`
+        },
         body: JSON.stringify({
           gameIds: selectedGames,
           operation,
@@ -143,6 +152,9 @@ export default function Games() {
     try {
       const response = await fetch(`/api/games/${id}`, {
         method: "DELETE",
+        headers: {
+          'Authorization': `Bearer ${user?.token}`
+        }
       });
       if (response.ok) {
         toast.warning("Game deleted");
@@ -150,6 +162,31 @@ export default function Games() {
       }
     } catch (err) {
       toast.error("Delete Failed");
+    }
+  };
+
+  const handleFlag = async (gameId) => {
+    const reason = window.prompt("Enter reason (e.g., Toxic Chat, Engine Use, Stalling, Harassment):");
+    if (!reason) return;
+
+    try {
+      const response = await fetch('/api/game-moderation/flag', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${user?.token}`
+        },
+        body: JSON.stringify({ gameId, reason, severity: 'MEDIUM' })
+      });
+
+      if (response.ok) {
+        toast.success("Game flagged for review");
+      } else {
+        const data = await response.json();
+        throw new Error(data.message || "Failed to flag game");
+      }
+    } catch (error) {
+      toast.error(error.message);
     }
   };
 
@@ -221,12 +258,11 @@ export default function Games() {
     if (!window.confirm("Populate database with test games and players?")) return;
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
       const response = await fetch('/api/system/seed', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${user?.token}`
         }
       });
       const data = await response.json();
@@ -657,6 +693,24 @@ export default function Games() {
                             <Button
                               variant="ghost"
                               size="icon"
+                              className="h-8 w-8 text-white/40 hover:text-amber-500 hover:bg-amber-500/10 rounded-lg transition-all"
+                              onClick={() => handleFlag(game._id)}
+                              title="Flag Game"
+                            >
+                              <AlertTriangle className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-white/40 hover:text-amber-500 hover:bg-amber-500/10 rounded-lg transition-all"
+                              onClick={() => handleFlag(game._id)}
+                              title="Flag Game"
+                            >
+                              <AlertTriangle className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
                               className="h-8 w-8 text-white/40 hover:text-cyan-400 hover:bg-cyan-500/10 rounded-lg transition-all"
                             >
                               <FileText className="h-3.5 w-3.5" />
@@ -764,6 +818,15 @@ export default function Games() {
                               className="h-8 w-8 text-white/40 hover:text-white hover:bg-white/10 rounded-lg transition-all"
                             >
                               <Eye className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-white/40 hover:text-amber-500 hover:bg-amber-500/10 rounded-lg transition-all"
+                              onClick={() => handleFlag(game._id)}
+                              title="Flag Game"
+                            >
+                              <AlertTriangle className="h-3.5 w-3.5" />
                             </Button>
                             <Button
                               variant="ghost"

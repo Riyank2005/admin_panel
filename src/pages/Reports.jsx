@@ -39,8 +39,10 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { useAuth } from "@/context/AuthContext";
 
 export default function Reports() {
+  const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [auditLogs, setAuditLogs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -112,11 +114,10 @@ export default function Reports() {
     try {
       setLoading(true);
       const queryString = buildQueryParams();
-      const token = localStorage.getItem('token');
       const headers = {
         'Content-Type': 'application/json',
+        'Authorization': `Bearer ${user?.token}`
       };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
 
       const response = await fetch(`/api/audit?${queryString}`, {
         method: 'GET',
@@ -144,11 +145,10 @@ export default function Reports() {
   const exportAuditLogs = async () => {
     try {
       const queryString = buildQueryParams();
-      const token = localStorage.getItem('token');
       const headers = {
         'Content-Type': 'application/json',
+        'Authorization': `Bearer ${user?.token}`
       };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
 
       const response = await fetch(`/api/audit/export?${queryString}`, {
         method: 'GET',

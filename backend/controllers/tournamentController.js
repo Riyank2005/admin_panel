@@ -9,12 +9,46 @@ import { createNotification } from './notificationController.js';
 // @access  Private/Admin
 export const getTournaments = async (req, res) => {
     try {
-        const isAdmin = req.user && req.user.clearanceLevel;
+        // Correct admin check: either role or clearanceLevel
+        const isAdmin = req.user && (req.user.role === 'admin' || req.user.clearanceLevel);
         const query = isAdmin ? {} : { status: { $ne: 'draft' } };
-        const tournaments = await Tournament.find(query).sort({ createdAt: -1 });
+
+        // Populate specific fields if needed, for now just list
+        const tournaments = await Tournament.find(query)
+            .sort({ createdAt: -1 })
+            .limit(100); // Protection against massive results
+
         res.json(tournaments);
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('[TOURNAMENT] Fetch all error:', error);
+        res.status(500).json({ message: 'Failed to retrieve arena data.', error: error.message });
+    }
+};
+
+// @desc    Get single tournament details
+// @route   GET /api/tournaments/:id
+// @access  Private
+export const getTournamentById = async (req, res) => {
+    try {
+        const tournament = await Tournament.findById(req.params.id)
+            .populate('enrolledPlayers.player', 'username elo avatar')
+            .populate('rounds.pairings.white', 'username elo')
+            .populate('rounds.pairings.black', 'username elo');
+
+        if (!tournament) {
+            return res.status(404).json({ message: 'Strategic Arena not found.' });
+        }
+
+        // Hide draft tournaments from non-admins
+        const isAdmin = req.user && (req.user.role === 'admin' || req.user.clearanceLevel);
+        if (tournament.status === 'draft' && !isAdmin) {
+            return res.status(403).json({ message: 'Access to draft arena restricted.' });
+        }
+
+        res.json(tournament);
+    } catch (error) {
+        console.error('[TOURNAMENT] Fetch detail error:', error);
+        res.status(500).json({ message: 'Failed to retrieve arena specifications.', error: error.message });
     }
 };
 
@@ -23,16 +57,32 @@ export const getTournaments = async (req, res) => {
 // @access  Private/Admin
 export const createTournament = async (req, res) => {
     try {
-        const { name, timeControl, maxPlayers, prize, startTime, registrationEndDate, totalRounds } = req.body;
+        const { name, timeControl, maxPlayers, prize, entryFee, prizePoolDetail, startTime, registrationEndDate, totalRounds } = req.body;
 
         const tournament = await Tournament.create({
             name,
             timeControl,
             maxPlayers,
-            prize: prize.startsWith('$') ? prize : `$${prize}`,
+            prize: prize && (prize.startsWith('$') || prize.startsWith('Custom')) ? prize : `$${prize}`,
+            entryFee: entryFee || 0,
+            prizePoolDetail: prizePoolDetail || {
+                total: prize ? parseInt(prize.replace(/[^0-9]/g, '')) || 0 : 0,
+                currency: 'USD',
+                distribution: [
+                    { rank: 1, percentage: 50, amount: prize ? (parseInt(prize.replace(/[^0-9]/g, '')) || 0) * 0.5 : 0 },
+                    { rank: 2, percentage: 30, amount: prize ? (parseInt(prize.replace(/[^0-9]/g, '')) || 0) * 0.3 : 0 },
+                    { rank: 3, percentage: 20, amount: prize ? (parseInt(prize.replace(/[^0-9]/g, '')) || 0) * 0.2 : 0 }
+                ]
+            },
             startTime: startTime || new Date(),
-            registrationEndDate: registrationEndDate || new Date(Date.now() + 86400000), // Default to 24 hours from now
+            registrationEndDate: registrationEndDate || new Date(Date.now() + 86400000),
             totalRounds: totalRounds || 5,
+            rules: [
+                "Fair Play Protocol: No engine assistance permitted.",
+                "Connection Stability: Ensure active signal during match time.",
+                "Time Management: No time-back requests honored.",
+                "Sportsmanship: Maintain professional conduct in combat chat."
+            ],
             createdBy: req.user?._id
         });
 
@@ -49,13 +99,15 @@ export const createTournament = async (req, res) => {
 // @access  Private/Admin
 export const updateTournament = async (req, res) => {
     try {
-        const { name, timeControl, maxPlayers, prize, startTime, registrationEndDate } = req.body;
+        const { name, timeControl, maxPlayers, prize, entryFee, prizePoolDetail, startTime, registrationEndDate } = req.body;
         const tournament = await Tournament.findById(req.params.id);
 
         if (tournament) {
             tournament.name = name || tournament.name;
             tournament.timeControl = timeControl || tournament.timeControl;
             tournament.maxPlayers = maxPlayers || tournament.maxPlayers;
+            tournament.entryFee = entryFee !== undefined ? entryFee : tournament.entryFee;
+            tournament.prizePoolDetail = prizePoolDetail || tournament.prizePoolDetail;
 
             if (prize && !prize.startsWith('$') && !tournament.prize.startsWith('$')) {
                 tournament.prize = `$${prize}`;
@@ -131,7 +183,7 @@ export const registerPlayer = async (req, res) => {
         // Allow self-registration if no ID provided
         if (!playerId && req.user) {
             // Handle DEBUG_ADMIN in development: Use first available player
-            if (req.user._id === '000000000000000000000000' && (!process.env.NODE_ENV || process.env.NODE_ENV === 'development')) {
+            if (req.user._id.toString() === '000000000000000000000000' && (!process.env.NODE_ENV || process.env.NODE_ENV === 'development')) {
                 const randomPlayer = await Player.findOne();
                 if (randomPlayer) {
                     playerId = randomPlayer._id;

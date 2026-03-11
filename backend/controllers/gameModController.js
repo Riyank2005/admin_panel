@@ -57,10 +57,26 @@ export const getGameModerations = async (req, res) => {
 
 export const flagGame = async (req, res) => {
     try {
-        const { gameId, reason, severity = 'MEDIUM', notes } = req.body;
+        const { gameId, reason: rawReason, severity = 'MEDIUM', notes: rawNotes } = req.body;
 
         const game = await Game.findById(gameId);
         if (!game) return res.status(404).json({ message: 'Game not found' });
+
+        // Normalize reason to match enum (e.g., "Toxic chat" -> "TOXIC_CHAT")
+        let reason = rawReason.toUpperCase().replace(/\s+/g, '_');
+        let notes = rawNotes || '';
+
+        // Check if the normalized reason is valid, otherwise set to 'OTHER'
+        const validReasons = [
+            'ENGINE_USE', 'STALLING', 'ABANDONMENT', 'HARASSMENT',
+            'TOXIC_CHAT', 'ABUSIVE_LANGUAGE', 'SANDBAGGING',
+            'BOOSTING', 'SPOILING', 'OTHER'
+        ];
+
+        if (!validReasons.includes(reason)) {
+            notes = notes ? `${rawReason} - ${notes}` : rawReason;
+            reason = 'OTHER';
+        }
 
         const mod = await GameMod.create({
             gameId,

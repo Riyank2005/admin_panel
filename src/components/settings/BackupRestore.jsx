@@ -20,8 +20,10 @@ import {
   FileText
 } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
 
 export function BackupRestore({ onClose }) {
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [backups, setBackups] = useState([]);
   const [backupProgress, setBackupProgress] = useState(0);
@@ -41,10 +43,9 @@ export function BackupRestore({ onClose }) {
 
   const fetchBackups = async () => {
     try {
-      const token = localStorage.getItem('token');
       const response = await fetch('/api/backup/list', {
         headers: {
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${user?.token}`
         }
       });
 
@@ -62,11 +63,10 @@ export function BackupRestore({ onClose }) {
     setBackupProgress(0);
 
     try {
-      const token = localStorage.getItem('token');
       const response = await fetch('/api/backup/create', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          'Authorization': `Bearer ${user?.token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({ options: backupOptions })
@@ -108,11 +108,10 @@ export function BackupRestore({ onClose }) {
     setRestoreProgress(0);
 
     try {
-      const token = localStorage.getItem('token');
       const response = await fetch('/api/backup/restore', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          'Authorization': `Bearer ${user?.token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({ backupId: selectedBackup._id })
@@ -146,10 +145,9 @@ export function BackupRestore({ onClose }) {
 
   const downloadBackup = async (backup) => {
     try {
-      const token = localStorage.getItem('token');
       const response = await fetch(`/api/backup/download/${backup._id}`, {
         headers: {
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${user?.token}`
         }
       });
 
@@ -171,11 +169,10 @@ export function BackupRestore({ onClose }) {
 
   const deleteBackup = async (backupId) => {
     try {
-      const token = localStorage.getItem('token');
       const response = await fetch(`/api/backup/${backupId}`, {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${user?.token}`
         }
       });
 
@@ -307,11 +304,10 @@ export function BackupRestore({ onClose }) {
                   backups.map((backup) => (
                     <div
                       key={backup._id}
-                      className={`border rounded-lg p-4 cursor-pointer transition-all ${
-                        selectedBackup?._id === backup._id
-                          ? 'border-primary bg-primary/5'
-                          : 'border-border hover:border-primary/50'
-                      }`}
+                      className={`border rounded-lg p-4 cursor-pointer transition-all ${selectedBackup?._id === backup._id
+                        ? 'border-primary bg-primary/5'
+                        : 'border-border hover:border-primary/50'
+                        }`}
                       onClick={() => setSelectedBackup(backup)}
                     >
                       <div className="flex items-center justify-between">

@@ -1,14 +1,18 @@
 import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
-// Load environment variables
-dotenv.config();
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// Load environment variables from root directory
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const env = process.env.NODE_ENV || 'development';
 
 const config = {
   development: {
     port: process.env.PORT || 5001,
-    mongoURI: process.env.MONGODB_URI || 'mongodb://localhost:27017/chess-dev',
+    mongoURI: process.env.MONGO_URI || process.env.MONGODB_URI || 'mongodb://localhost:27017/chess-dev',
     jwtSecret: process.env.JWT_SECRET,
     jwtExpire: process.env.JWT_EXPIRE || '24h',
     sessionExpire: process.env.SESSION_EXPIRE || '7d',
@@ -22,9 +26,14 @@ const config = {
       origin: [
         'http://localhost:5173',
         'http://localhost:3000',
+        'http://localhost:5000',
+        'http://localhost:8081',
         'http://127.0.0.1:5173',
-        'http://127.0.0.1:3000'
-      ],
+        'http://127.0.0.1:3000',
+        'http://127.0.0.1:5000',
+        'http://127.0.0.1:8081',
+        process.env.FRONTEND_URL,
+      ].filter(Boolean),
       credentials: true
     },
     redis: {
@@ -55,7 +64,7 @@ const config = {
 
   staging: {
     port: process.env.PORT || 5001,
-    mongoURI: process.env.MONGODB_URI || 'mongodb://localhost:27017/chess-staging',
+    mongoURI: process.env.MONGO_URI || process.env.MONGODB_URI || 'mongodb://localhost:27017/chess-staging',
     jwtSecret: process.env.JWT_SECRET,
     jwtExpire: process.env.JWT_EXPIRE || '12h',
     sessionExpire: process.env.SESSION_EXPIRE || '3d',
@@ -100,7 +109,7 @@ const config = {
 
   production: {
     port: process.env.PORT || 5002,
-    mongoURI: process.env.MONGODB_URI,
+    mongoURI: process.env.MONGO_URI || process.env.MONGODB_URI,
     jwtSecret: process.env.JWT_SECRET,
     jwtExpire: process.env.JWT_EXPIRE || '1h',
     sessionExpire: process.env.SESSION_EXPIRE || '1d',

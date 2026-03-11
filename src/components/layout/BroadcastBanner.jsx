@@ -1,15 +1,19 @@
 import { useState, useEffect } from "react";
 import { Megaphone, X, Zap, ShieldAlert, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/context/AuthContext";
 
 export function BroadcastBanner() {
+    const { user } = useAuth();
     const [broadcast, setBroadcast] = useState(null);
     const [isVisible, setIsVisible] = useState(true);
 
     useEffect(() => {
         const fetchBroadcast = async () => {
             try {
-                const response = await fetch('/api/system/broadcast');
+                const response = await fetch('/api/system/broadcast', {
+                    headers: { "Authorization": `Bearer ${user?.token}` }
+                });
                 if (response.ok) {
                     const data = await response.json();
                     if (data && data.isActive) {

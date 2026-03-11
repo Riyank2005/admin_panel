@@ -26,7 +26,7 @@ const adminSchema = mongoose.Schema({
         enum: ['SUPER_ADMIN', 'MODERATOR', 'SUPPORT'],
         default: 'MODERATOR'
     },
-    loginOtp: { type: String },
+    loginOtpHash: { type: String },
     loginOtpExpires: { type: Date },
     twoFactorSecret: { type: String },
     twoFactorEnabled: { type: Boolean, default: false },

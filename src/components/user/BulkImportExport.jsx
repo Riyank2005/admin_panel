@@ -15,8 +15,10 @@ import {
   Loader2
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAuth } from '@/context/AuthContext';
 
 export function BulkImportExport({ onClose, onImport }) {
+  const { user } = useAuth();
   const [importFile, setImportFile] = useState(null);
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -43,11 +45,10 @@ export function BulkImportExport({ onClose, onImport }) {
       const formData = new FormData();
       formData.append('file', importFile);
 
-      const token = localStorage.getItem('token');
       const response = await fetch('/api/users/import', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${user?.token}`
         },
         body: formData
       });
@@ -74,10 +75,9 @@ export function BulkImportExport({ onClose, onImport }) {
     setExporting(true);
 
     try {
-      const token = localStorage.getItem('token');
       const response = await fetch('/api/users/export', {
         headers: {
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${user?.token}`
         }
       });
 

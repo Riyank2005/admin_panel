@@ -41,8 +41,10 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { TableSkeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/context/AuthContext";
 
 export default function Notifications() {
+  const { user } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -72,9 +74,11 @@ export default function Notifications() {
       const params = new URLSearchParams();
       params.append("page", page);
 
-      const response = await fetch(`/api/notifications?${params}`);
+      const response = await fetch(`/api/notifications?${params}`, {
+        headers: { "Authorization": `Bearer ${user?.token}` }
+      });
       if (!response.ok) throw new Error("Failed to fetch notifications");
-      
+
       const data = await response.json();
       setNotifications(data.notifications);
       setPagination(data.pagination);
@@ -89,7 +93,10 @@ export default function Notifications() {
     try {
       const response = await fetch("/api/notifications/read", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${user?.token}`
+        },
         body: JSON.stringify({ notificationId })
       });
 
@@ -103,7 +110,8 @@ export default function Notifications() {
   const handleDelete = async (notificationId) => {
     try {
       const response = await fetch(`/api/notifications/${notificationId}`, {
-        method: "DELETE"
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${user?.token}` }
       });
 
       if (!response.ok) throw new Error("Failed to delete");
@@ -132,7 +140,10 @@ export default function Notifications() {
     try {
       const response = await fetch("/api/notifications/bulk-read", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${user?.token}`
+        },
         body: JSON.stringify({ notificationIds: selectedNotifications })
       });
 
@@ -151,7 +162,10 @@ export default function Notifications() {
     try {
       const response = await fetch("/api/notifications/bulk-delete", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${user?.token}`
+        },
         body: JSON.stringify({ notificationIds: selectedNotifications })
       });
 
@@ -169,7 +183,10 @@ export default function Notifications() {
     try {
       const response = await fetch("/api/notifications/preferences", {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${user?.token}`
+        },
         body: JSON.stringify(preferences)
       });
 
@@ -203,7 +220,10 @@ export default function Notifications() {
     try {
       const response = await fetch("/api/notifications/push", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${user?.token}`
+        },
         body: JSON.stringify({ title, message, priority })
       });
 
@@ -270,8 +290,8 @@ export default function Notifications() {
                   <TableCell>
                     <Badge variant={
                       notif.priority === 'CRITICAL' ? 'destructive' :
-                      notif.priority === 'WARNING' ? 'secondary' :
-                      'outline'
+                        notif.priority === 'WARNING' ? 'secondary' :
+                          'outline'
                     }>
                       {notif.priority === 'CRITICAL' && <AlertTriangle className="w-3 h-3 mr-1" />}
                       {notif.priority === 'WARNING' && <AlertTriangle className="w-3 h-3 mr-1" />}

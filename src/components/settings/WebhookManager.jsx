@@ -22,8 +22,10 @@ import {
   Zap
 } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
 
 export function WebhookManager({ onClose }) {
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [webhooks, setWebhooks] = useState([]);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
@@ -54,10 +56,9 @@ export function WebhookManager({ onClose }) {
 
   const fetchWebhooks = async () => {
     try {
-      const token = localStorage.getItem('token');
       const response = await fetch('/api/webhooks', {
         headers: {
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${user?.token}`
         }
       });
 
@@ -83,11 +84,10 @@ export function WebhookManager({ onClose }) {
 
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
       const response = await fetch('/api/webhooks', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          'Authorization': `Bearer ${user?.token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(newWebhook)
@@ -120,11 +120,10 @@ export function WebhookManager({ onClose }) {
     }
 
     try {
-      const token = localStorage.getItem('token');
       const response = await fetch(`/api/webhooks/${webhookId}`, {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${user?.token}`
         }
       });
 
@@ -140,11 +139,10 @@ export function WebhookManager({ onClose }) {
 
   const toggleWebhook = async (webhookId, active) => {
     try {
-      const token = localStorage.getItem('token');
       const response = await fetch(`/api/webhooks/${webhookId}`, {
         method: 'PATCH',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          'Authorization': `Bearer ${user?.token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({ active })
@@ -163,11 +161,10 @@ export function WebhookManager({ onClose }) {
   const testWebhook = async (webhook) => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
       const response = await fetch(`/api/webhooks/${webhook._id}/test`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${user?.token}`
         }
       });
 
@@ -299,11 +296,10 @@ export function WebhookManager({ onClose }) {
                           </div>
 
                           {testResults[webhook._id] && (
-                            <div className={`p-3 rounded-lg text-sm ${
-                              testResults[webhook._id].success
-                                ? 'bg-green-500/10 border border-green-500/20'
-                                : 'bg-red-500/10 border border-red-500/20'
-                            }`}>
+                            <div className={`p-3 rounded-lg text-sm ${testResults[webhook._id].success
+                              ? 'bg-green-500/10 border border-green-500/20'
+                              : 'bg-red-500/10 border border-red-500/20'
+                              }`}>
                               <p className={`font-medium ${testResults[webhook._id].success ? 'text-green-600' : 'text-red-600'}`}>
                                 Test Result: {testResults[webhook._id].success ? 'Success' : 'Failed'}
                               </p>

@@ -32,18 +32,7 @@ import TermsOfService from "./pages/legal/TermsOfService";
 import PrivacyPolicy from "./pages/legal/PrivacyPolicy";
 import { ThemeProvider } from "next-themes";
 
-// Player pages
-import { PlayerLayout } from "@/components/layout/PlayerLayout";
-import PlayerDashboard from "./pages/PlayerDashboard";
-import PlayerGameCenter from "./pages/PlayerGameCenter";
-import PlayerTournaments from "./pages/PlayerTournaments";
-import PlayerAnalytics from "./pages/PlayerAnalytics";
-import PlayerProfile from "./pages/PlayerProfile";
-import PlayerSocial from "./pages/PlayerSocial";
-import PlayerSettings from "./pages/PlayerSettings";
-import PlayerGameAnalysis from "./pages/PlayerGameAnalysis";
-import PlayerFairPlay from "./pages/PlayerFairPlay";
-import QuickPlay from "./pages/QuickPlay";
+
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -66,10 +55,9 @@ const App = () => (
             <WebSocketProvider>
               <BrowserRouter>
                 <Routes>
-                  {/* Public Routes */}
+// Public Routes
                   <Route path="/login" element={<Login />} />
                   <Route path="/signup" element={<SignUp />} />
-                  <Route path="/quickplay" element={<QuickPlay />} />
                   <Route path="/legal/terms" element={<TermsOfService />} />
                   <Route path="/legal/privacy" element={<PrivacyPolicy />} />
 
@@ -98,26 +86,6 @@ const App = () => (
                     <Route path="admin/notifications" element={<Notifications />} />
                     <Route path="admin/api-keys" element={<ApiKeys />} />
                     <Route path="admin/scheduled-tasks" element={<ScheduledTasks />} />
-                  </Route>
-
-                  {/* Protected Player Routes */}
-                  <Route
-                    path="/player"
-                    element={
-                      <ProtectedRoute allowedRoles={['player']}>
-                        <PlayerLayout />
-                      </ProtectedRoute>
-                    }
-                  >
-                    <Route index element={<PlayerDashboard />} />
-                    <Route path="games" element={<PlayerGameCenter />} />
-                    <Route path="tournaments" element={<PlayerTournaments />} />
-                    <Route path="analytics" element={<PlayerAnalytics />} />
-                    <Route path="profile" element={<PlayerProfile />} />
-                    <Route path="social" element={<PlayerSocial />} />
-                    <Route path="settings" element={<PlayerSettings />} />
-                    <Route path="analysis" element={<PlayerGameAnalysis />} />
-                    <Route path="fair-play" element={<PlayerFairPlay />} />
                   </Route>
 
                   {/* Catch-all redirect */}

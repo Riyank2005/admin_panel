@@ -24,6 +24,19 @@ const tournamentSchema = mongoose.Schema({
         type: String,
         required: true
     },
+    entryFee: {
+        type: Number,
+        default: 0
+    },
+    prizePoolDetail: {
+        total: { type: Number, default: 0 },
+        currency: { type: String, default: 'USD' },
+        distribution: [{
+            rank: { type: Number },
+            percentage: { type: Number },
+            amount: { type: Number }
+        }]
+    },
     status: {
         type: String,
         enum: ['draft', 'registering', 'live', 'completed'],
@@ -60,6 +73,9 @@ const tournamentSchema = mongoose.Schema({
             result: { type: String, enum: ['1-0', '0-1', '1/2-1/2', 'pending'], default: 'pending' },
             gameId: { type: mongoose.Schema.Types.ObjectId, ref: 'Game' }
         }]
+    }],
+    rules: [{
+        type: String
     }],
     createdBy: {
         type: mongoose.Schema.Types.ObjectId,

@@ -26,8 +26,10 @@ import { useWebSocket } from "@/context/WebSocketContext";
 import { useOnlineStatus } from "@/hooks/use-online-status";
 import { cn } from "@/lib/utils";
 import { AdminTour } from "@/components/layout/AdminTour";
+import { useAuth } from "@/context/AuthContext";
 
 export default function Dashboard() {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const { subscribe, connected } = useWebSocket();
   const isOnline = useOnlineStatus();
@@ -114,9 +116,9 @@ export default function Dashboard() {
 
   const fetchStats = async () => {
     try {
-      const token = localStorage.getItem('token');
-      const headers = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const headers = {
+        'Authorization': `Bearer ${user?.token}`
+      };
       const response = await fetch('/api/system/stats', { headers });
       if (response.ok) {
         const data = await response.json();
@@ -129,9 +131,9 @@ export default function Dashboard() {
 
   const fetchSystemHealth = async () => {
     try {
-      const token = localStorage.getItem('token');
-      const headers = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const headers = {
+        'Authorization': `Bearer ${user?.token}`
+      };
       const response = await fetch('/api/system/health', { headers });
       if (response.ok) {
         const data = await response.json();
@@ -145,9 +147,9 @@ export default function Dashboard() {
   const fetchSystemSettings = async () => {
     try {
       setIsLoadingSettings(true);
-      const token = localStorage.getItem('token');
-      const headers = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const headers = {
+        'Authorization': `Bearer ${user?.token}`
+      };
       const response = await fetch('/api/system', { headers });
       if (response.ok) {
         const settings = await response.json();
@@ -168,9 +170,10 @@ export default function Dashboard() {
   const toggleMaintenance = async () => {
     const newValue = !maintenanceMode;
     try {
-      const token = localStorage.getItem('token');
-      const headers = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const headers = {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${user?.token}`
+      };
       const response = await fetch('/api/system', {
         method: 'POST',
         headers,
@@ -199,9 +202,10 @@ export default function Dashboard() {
     const type = window.confirm("Mark as Urgent/Emergency?") ? "emergency" : "announcement";
 
     try {
-      const token = localStorage.getItem('token');
-      const headers = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const headers = {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${user?.token}`
+      };
       const response = await fetch('/api/system/broadcast', {
         method: 'POST',
         headers,

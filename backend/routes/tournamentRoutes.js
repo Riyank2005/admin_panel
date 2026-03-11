@@ -9,7 +9,8 @@ import {
     unregisterPlayer,
     startRound,
     updateMatchResult,
-    completeTournament
+    completeTournament,
+    getTournamentById
 } from '../controllers/tournamentController.js';
 import { protect, admin } from '../middleware/authMiddleware.js';
 
@@ -20,6 +21,7 @@ router.route('/')
     .post(protect, admin, createTournament);
 
 router.route('/:id')
+    .get(protect, getTournamentById)
     .put(protect, admin, updateTournament)
     .delete(protect, admin, deleteTournament);
 

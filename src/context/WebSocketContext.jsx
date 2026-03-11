@@ -21,6 +21,8 @@ export const WebSocketProvider = ({ children }) => {
     const { user } = useAuth();
 
     useEffect(() => {
+        if (!user) return; // Wait for user to be available
+
         // Initialize socket connection
         const socketInstance = io(import.meta.env.VITE_API_URL || 'http://localhost:5001', {
             withCredentials: true,
@@ -29,7 +31,7 @@ export const WebSocketProvider = ({ children }) => {
             reconnectionDelay: 1000,
             reconnectionDelayMax: 5000,
             reconnectionAttempts: 10,
-            query: user ? { userId: user._id || user.id } : {}
+            query: { userId: user._id || user.id }
         });
 
         // Connection events
@@ -44,7 +46,6 @@ export const WebSocketProvider = ({ children }) => {
             setConnected(false);
 
             if (reason === 'io server disconnect') {
-                // Server disconnected, manual reconnection needed
                 socketInstance.connect();
             }
         });
@@ -64,11 +65,6 @@ export const WebSocketProvider = ({ children }) => {
 
         socketInstance.on('reconnect', (attemptNumber) => {
             console.log(`[WebSocket] 🔄 Reconnected after ${attemptNumber} attempts`);
-            toast({
-                title: 'Reconnected',
-                description: 'Real-time connection restored.',
-                variant: 'default'
-            });
         });
 
         setSocket(socketInstance);
@@ -79,7 +75,7 @@ export const WebSocketProvider = ({ children }) => {
                 socketInstance.disconnect();
             }
         };
-    }, []);
+    }, [user]); // Re-connect when user changes to update query params
 
     // Identify user when connected/logged in
     useEffect(() => {

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
 import { TwoFactorSetup } from "@/components/settings/TwoFactorSetup";
 import { BackupRestore } from "@/components/settings/BackupRestore";
 import { ApiKeyManager } from "@/components/settings/ApiKeyManager";
@@ -22,6 +23,7 @@ import { Settings as SettingsIcon, Clock, Trophy, Shield, Wrench, Save, Lock } f
 import "../styles/game.css";
 
 export default function Settings() {
+  const { user } = useAuth();
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [loading, setLoading] = useState(false);
   const [settings, setSettings] = useState({
@@ -62,10 +64,9 @@ export default function Settings() {
 
   const loadSettings = async () => {
     try {
-      const token = localStorage.getItem('token');
       const response = await fetch('/api/system', {
         headers: {
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${user?.token}`
         }
       });
 
@@ -81,11 +82,10 @@ export default function Settings() {
   const saveSettings = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
       const response = await fetch('/api/system', {
         method: 'PUT',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          'Authorization': `Bearer ${user?.token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(settings)

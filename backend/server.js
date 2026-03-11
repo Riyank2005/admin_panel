@@ -18,12 +18,9 @@ import apiKeyRoutes from './routes/apiKeyRoutes.js';
 import taskRoutes from './routes/taskRoutes.js';
 import admin2faRoutes from './routes/admin2faRoutes.js';
 import tournamentRoutes from './routes/tournamentRoutes.js';
-import playerRoutes from './routes/playerRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
-import socialRoutes from './routes/socialRoutes.js';
-import chatRoutes from './routes/chatRoutes.js';
 import { loginAdmin } from './controllers/adminAuthController.js';
-// playerRoutes imported on line 21
+
 
 // ... (existing imports)
 
@@ -45,8 +42,7 @@ import {
 import config from './config/config.js';
 import path from 'path';
 
-// Load environment variables
-dotenv.config();
+
 
 // Connect to MongoDB
 connectDB();
@@ -231,10 +227,7 @@ app.use('/api/system', systemRoutes);
 app.use('/api/audit', auditRoutes);
 app.use('/api/admin/2fa', admin2faRoutes);
 app.use('/api/tournaments', tournamentRoutes);
-app.use('/api/players', playerRoutes);
 app.use('/api/reports', reportRoutes);
-app.use('/api/social', socialRoutes);
-app.use('/api/chat', chatRoutes);
 
 // --- Production: Serving Frontend ---
 if (process.env.NODE_ENV === 'production') {

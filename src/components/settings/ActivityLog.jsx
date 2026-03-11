@@ -10,8 +10,10 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Loader2, History, Terminal, User, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/context/AuthContext";
 
 export function ActivityLog({ onClose }) {
+  const { user } = useAuth();
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -19,11 +21,9 @@ export function ActivityLog({ onClose }) {
     let mounted = true;
     const fetchLogs = async () => {
       try {
-        const token = localStorage.getItem('token');
-        // Pointing to /api/audit which is the correct endpoint for system logs
         const res = await fetch('/api/audit?limit=20', {
           headers: {
-            'Authorization': `Bearer ${token}`,
+            'Authorization': `Bearer ${user?.token}`,
             'Content-Type': 'application/json'
           }
         });

@@ -15,7 +15,18 @@ const gameModSchema = mongoose.Schema({
     },
     reason: {
         type: String,
-        enum: ['ENGINE_USE', 'STALLING', 'ABANDONMENT', 'HARASSMENT', 'OTHER'],
+        enum: [
+            'ENGINE_USE',
+            'STALLING',
+            'ABANDONMENT',
+            'HARASSMENT',
+            'TOXIC_CHAT',
+            'ABUSIVE_LANGUAGE',
+            'SANDBAGGING',
+            'BOOSTING',
+            'SPOILING',
+            'OTHER'
+        ],
         required: true
     },
     severity: {

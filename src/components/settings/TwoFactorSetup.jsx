@@ -7,8 +7,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Badge } from "@/components/ui/badge";
 import { Shield, Key, CheckCircle, AlertTriangle, Copy, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
 
 export function TwoFactorSetup({ onClose }) {
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
   const [secret, setSecret] = useState("");
@@ -22,10 +24,9 @@ export function TwoFactorSetup({ onClose }) {
 
   const loadTwoFactorStatus = async () => {
     try {
-      const token = localStorage.getItem('token');
       const response = await fetch('/api/admin/2fa/status', {
         headers: {
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${user?.token}`
         }
       });
 
@@ -41,11 +42,10 @@ export function TwoFactorSetup({ onClose }) {
   const enableTwoFactor = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
       const response = await fetch('/api/admin/2fa/enable', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          'Authorization': `Bearer ${user?.token}`,
           'Content-Type': 'application/json'
         }
       });
@@ -76,11 +76,10 @@ export function TwoFactorSetup({ onClose }) {
 
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
       const response = await fetch('/api/admin/2fa/verify', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          'Authorization': `Bearer ${user?.token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({ code: verificationCode })
@@ -108,11 +107,10 @@ export function TwoFactorSetup({ onClose }) {
   const disableTwoFactor = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
       const response = await fetch('/api/admin/2fa/disable', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${user?.token}`
         }
       });
 

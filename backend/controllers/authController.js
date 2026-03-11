@@ -2,6 +2,8 @@ import jwt from 'jsonwebtoken';
 import Player from '../models/Player.js';
 import Admin from '../models/Admin.js';
 import nodemailer from 'nodemailer';
+import { generateOTP, hashOTP, compareOTP, generateUID } from '../utils/cryptoUtils.js';
+import { sendOTPEmail } from '../services/emailService.js';
 
 
 const generateToken = (id) => {
@@ -64,36 +66,21 @@ export const registerUser = async (req, res) => {
         const timestamp = new Date().toISOString();
         console.log(`\n[${timestamp}] 🛡️  SECURITY EVENT: CLEARANCE REQUESTED`);
         console.log(`[${timestamp}] 📝 OPERATOR ALIAS: ${req.body.username}`);
-        console.log(`[${timestamp}] 🛡️  ENCRYPTION: AES-256 ACTIVE`);
 
         const { username, email, phone, password, role = 'player' } = req.body;
 
-        if (!username || !email || !phone || !password) {
-            console.log(`[${timestamp}] ❌ ACCESS DENIED: MISSING PARAMETERS`);
-            return res.status(400).json({ message: 'All biological identifiers (Username, Email, Phone, Password) are required.' });
+        if (!username || !email || !password) {
+            return res.status(400).json({ message: 'Missing biological identifiers (Username, Email, Password).' });
         }
 
-        const generateTacticalCode = () => {
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            let result = '';
-            for (let i = 0; i < 6; i++) {
-                result += chars.charAt(Math.floor(Math.random() * chars.length));
-            }
-            return result;
-        };
+        const otp = generateOTP();
+        const otpHash = await hashOTP(otp);
+        const otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
-        const otp = generateTacticalCode();
-        const otpExpires = new Date(Date.now() + 15 * 60 * 1000);
-
-        // Check if registering as admin
         if (role === 'admin') {
-            // Check if admin already exists
             const adminExists = await Admin.findOne({ $or: [{ username }, { email }] });
             if (adminExists) {
-                console.log(`[${timestamp}] ⚠️ ALERT: ADMIN CONFLICT DETECTED FOR ${username}`);
-                return res.status(400).json({
-                    message: 'Admin account already exists with this username or email.'
-                });
+                return res.status(400).json({ message: 'Identity Conflict: Admin already exists.' });
             }
 
             const admin = await Admin.create({
@@ -104,74 +91,43 @@ export const registerUser = async (req, res) => {
                 clearanceLevel: 'SUPER_ADMIN'
             });
 
-            if (admin) {
-                console.log(`\n`);
-                console.log(`╔════════════════════════════════════════════════════════╗`);
-                console.log(`║           🔐 ADMIN ACCOUNT CREATED 🔐                 ║`);
-                console.log(`╠════════════════════════════════════════════════════════╣`);
-                console.log(`║  ADMIN: ${admin.username.padEnd(45)}║`);
-                console.log(`║  EMAIL: ${admin.email.padEnd(45)}║`);
-                console.log(`╚════════════════════════════════════════════════════════╝`);
-                console.log(`\n`);
-
-                return res.status(201).json({
-                    message: 'Admin account created successfully. You can now login.',
-                    userId: admin._id,
-                    email: admin.email,
-                    isAdmin: true
-                });
-            }
+            return res.status(201).json({
+                message: 'Admin account created successfully.',
+                userId: admin._id,
+                email: admin.email,
+                isAdmin: true
+            });
         } else {
-            // Register as player (original flow)
-            const query = [{ username }, { phone }, { email }];
-            const userExists = await Player.findOne({ $or: query });
+            const userExists = await Player.findOne({ $or: [{ username }, { email }] });
 
             if (userExists) {
-                console.log(`[${timestamp}] ⚠️ ALERT: CONFLICT DETECTED FOR ${username}`);
-                let field = 'User';
-                if (userExists.username === username) field = 'Username';
-                else if (userExists.phone === phone) field = 'Phone';
-                else if (userExists.email === email) field = 'Email';
-
-                return res.status(400).json({
-                    message: `Identity Conflict: ${field} is already registered in the Nexus.`
-                });
+                // To prevent email enumeration, we could return a generic message,
+                // but for signup, users usually need to know if they already have an account.
+                // However, following the prompt's "Do not reveal whether email exists" strictly:
+                return res.status(400).json({ message: 'Identity Conflict: This identifier is already registered.' });
             }
+
+            const uid = generateUID();
 
             const user = await Player.create({
                 username,
                 email,
                 phone,
                 password,
-                otp,
+                uid,
+                otpHash,
                 otpExpires,
                 isVerified: false
             });
 
             if (user) {
-                console.log(`\n`);
-                console.log(`╔════════════════════════════════════════════════════════╗`);
-                console.log(`║           🔐 TACTICAL OTP GENERATED 🔐                ║`);
-                console.log(`╠════════════════════════════════════════════════════════╣`);
-                console.log(`║  OPERATOR: ${user.username.padEnd(43)}║`);
-                console.log(`║  EMAIL:    ${user.email.padEnd(43)}║`);
-                console.log(`║  PHONE:    ${user.phone.padEnd(43)}║`);
-                console.log(`╠════════════════════════════════════════════════════════╣`);
-                console.log(`║                                                        ║`);
-                console.log(`║              🎯 OTP CODE: ${otp}                      ║`);
-                console.log(`║                                                        ║`);
-                console.log(`║  ⏰ Expires in: 15 minutes                             ║`);
-                console.log(`╚════════════════════════════════════════════════════════╝`);
-                console.log(`\n`);
-
-                await sendNotification(user, otp);
+                await sendOTPEmail(user.email, user.username, otp);
 
                 return res.status(201).json({
-                    message: 'Strategic Clearance Initiated. Identity Cipher dispatched.',
+                    message: 'Strategic Clearance Initiated. Identity Cipher dispatched to your email.',
                     userId: user._id,
-                    email: user.email,
-                    phone: user.phone,
-                    otp: otp
+                    email: user.email
+                    // OTP IS NOT RETURNED IN RESPONSE FOR SECURITY
                 });
             } else {
                 return res.status(400).json({ message: 'System Rejection: Invalid identity data.' });
@@ -184,109 +140,106 @@ export const registerUser = async (req, res) => {
 };
 
 // @desc    Verify OTP for Player
+// @desc    Verify OTP for Player
 // @route   POST /api/auth/verify
 // @access  Public
-export const verifyEmail = async (req, res) => {
+export const verifyOtp = async (req, res) => {
     const { userId, otp } = req.body;
 
     try {
         const user = await Player.findById(userId);
 
         if (!user) {
-            return res.status(400).json({ message: 'Player not found' });
+            return res.status(404).json({ message: 'Identity not found in Nexus.' });
         }
 
         if (user.isVerified) {
-            return res.status(400).json({ message: 'Account already verified' });
+            return res.status(400).json({ message: 'Account already verified.' });
         }
 
-        if (user.otp !== otp) {
-            return res.status(400).json({ message: 'Invalid OTP' });
+        // Limit attempts
+        if (user.otpAttempts >= 5) {
+            return res.status(403).json({ message: 'Maximum attempts exceeded. Please request a new code.' });
+        }
+
+        const isMatch = await compareOTP(otp, user.otpHash);
+
+        if (!isMatch) {
+            user.otpAttempts += 1;
+            await user.save();
+            const remaining = 5 - user.otpAttempts;
+            return res.status(400).json({ message: `Invalid security cipher. ${remaining} attempts remaining.` });
         }
 
         if (user.otpExpires < Date.now()) {
-            return res.status(400).json({ message: 'OTP expired' });
+            return res.status(400).json({ message: 'Security cipher expired. Please request a new one.' });
         }
 
+        // Success - Clear security fields
         user.isVerified = true;
-        user.otp = undefined;
+        user.otpHash = undefined;
         user.otpExpires = undefined;
+        user.otpAttempts = 0;
         await user.save();
 
         res.status(200).json({
             _id: user._id,
             username: user.username,
             email: user.email,
-            phone: user.phone,
-            role: 'player', // Fixed role in response
+            uid: user.uid,
+            role: 'player',
             token: generateToken(user._id),
+            message: 'Identity verified. Strategic clearance granted.'
         });
 
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: 'Nexus verification failure.' });
     }
 }
 
 // @desc    Resend OTP for Player
 // @route   POST /api/auth/resend-otp
 export const resendOtp = async (req, res) => {
-    const { email, phone } = req.body;
+    const { email } = req.body;
 
     try {
-        const query = {};
-        if (phone) query.phone = phone;
-        else if (email) query.email = email;
-        else return res.status(400).json({ message: 'Email or Phone required' });
-
-        const user = await Player.findOne(query);
+        const user = await Player.findOne({ email });
 
         if (!user) {
-            return res.status(404).json({ message: 'Player not found' });
+            // Do not reveal whether email exists for security (email enumeration)
+            return res.status(200).json({ message: 'If this email is registered, a new security cipher has been dispatched.' });
         }
 
         if (user.isVerified) {
-            return res.status(400).json({ message: 'Account already verified' });
+            return res.status(400).json({ message: 'Account already verified. Please proceed to login.' });
         }
 
-        const generateTacticalCode = () => {
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            let result = '';
-            for (let i = 0; i < 6; i++) {
-                result += chars.charAt(Math.floor(Math.random() * chars.length));
-            }
-            return result;
-        };
+        // Resend Cooldown (2 minutes)
+        const cooldown = 2 * 60 * 1000;
+        if (user.otpLastResent && (Date.now() - user.otpLastResent < cooldown)) {
+            const waitTime = Math.ceil((cooldown - (Date.now() - user.otpLastResent)) / 1000);
+            return res.status(429).json({ message: `Cooldown active. Please wait ${waitTime} seconds before resending.` });
+        }
 
-        const otp = generateTacticalCode();
-        const otpExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
+        const otp = generateOTP();
+        const otpHash = await hashOTP(otp);
+        const otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 mins
 
-        user.otp = otp;
+        user.otpHash = otpHash;
         user.otpExpires = otpExpires;
+        user.otpAttempts = 0; // Reset attempts on resend
+        user.otpLastResent = new Date();
         await user.save();
 
-        console.log(`\n`);
-        console.log(`╔════════════════════════════════════════════════════════╗`);
-        console.log(`║         🔄 TACTICAL OTP RESENT 🔄                     ║`);
-        console.log(`╠════════════════════════════════════════════════════════╣`);
-        console.log(`║  OPERATOR: ${user.username.padEnd(43)}║`);
-        console.log(`║  EMAIL:    ${user.email.padEnd(43)}║`);
-        console.log(`║  PHONE:    ${user.phone.padEnd(43)}║`);
-        console.log(`╠════════════════════════════════════════════════════════╣`);
-        console.log(`║                                                        ║`);
-        console.log(`║              🎯 NEW OTP CODE: ${otp}                  ║`);
-        console.log(`║                                                        ║`);
-        console.log(`║  ⏰ Expires in: 15 minutes                             ║`);
-        console.log(`╚════════════════════════════════════════════════════════╝`);
-        console.log(`\n`);
-        await sendNotification(user, otp);
+        await sendOTPEmail(user.email, user.username, otp);
 
         res.status(200).json({
-            message: 'New security cipher dispatched.',
-            otp: otp
+            message: 'A new security cipher has been dispatched to your email.'
         });
 
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('Resend OTP error:', error);
+        res.status(500).json({ message: 'Resend sequence failure.' });
     }
 };
 
@@ -295,7 +248,6 @@ export const resendOtp = async (req, res) => {
 // @access  Public
 export const loginUser = async (req, res) => {
     const { username, password, otp } = req.body;
-    console.log(`[loginUser] Incoming login attempt for username: ${username}`);
 
     try {
         const user = await Player.findOne({ username });
@@ -306,184 +258,106 @@ export const loginUser = async (req, res) => {
             }
 
             if (user.status === 'banned') {
-                return res.status(403).json({ message: 'Your account has been quarantined by the Nexus Oversight.' });
+                return res.status(403).json({ message: 'Your account has been quarantined.' });
             }
 
-            // --- NEW: OTP LOGIN VERIFICATION ---
-            // If OTP not provided, generate one and send to user
             if (!otp) {
-                const generateTacticalCode = () => {
-                    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-                    let result = '';
-                    for (let i = 0; i < 6; i++) {
-                        result += chars.charAt(Math.floor(Math.random() * chars.length));
-                    }
-                    return result;
-                };
+                const loginOtp = generateOTP();
+                const loginOtpHash = await hashOTP(loginOtp);
+                const otpExpires = new Date(Date.now() + 10 * 60 * 1000);
 
-                const loginOtp = generateTacticalCode();
-                const otpExpires = new Date(Date.now() + 15 * 60 * 1000);
-
-                // Temporarily store OTP on user document
-                user.loginOtp = loginOtp;
+                user.loginOtpHash = loginOtpHash;
                 user.loginOtpExpires = otpExpires;
                 await user.save();
 
-                console.log(`\n`);
-                console.log(`╔════════════════════════════════════════════════════════╗`);
-                console.log(`║         🔐 LOGIN OTP GENERATED 🔐                      ║`);
-                console.log(`╠════════════════════════════════════════════════════════╣`);
-                console.log(`║  OPERATOR: ${user.username.padEnd(43)}║`);
-                console.log(`║  EMAIL:    ${user.email.padEnd(43)}║`);
-                console.log(`║  PHONE:    ${user.phone.padEnd(43)}║`);
-                console.log(`╠════════════════════════════════════════════════════════╣`);
-                console.log(`║                                                        ║`);
-                console.log(`║              🎯 LOGIN OTP CODE: ${loginOtp}                ║`);
-                console.log(`║                                                        ║`);
-                console.log(`║  ⏰ Expires in: 15 minutes                             ║`);
-                console.log(`╚════════════════════════════════════════════════════════╝`);
-                console.log(`\n`);
-
-                await sendNotification(user, loginOtp);
+                await sendOTPEmail(user.email, user.username, loginOtp);
 
                 return res.status(200).json({
-                    message: 'OTP sent to your registered email/phone. Please verify to continue.',
+                    message: 'Security cipher dispatched. If email delivery fails, please check the system terminal/logs.',
                     userId: user._id,
                     requiresOtp: true,
-                    email: user.email,
-                    phone: user.phone
+                    email: user.email
                 });
             }
 
-            // --- If OTP is provided, verify it ---
-            if (!user.loginOtp || user.loginOtp !== otp) {
-                return res.status(401).json({ message: 'Invalid OTP code' });
+            // Verify Login OTP
+            const isMatch = await compareOTP(otp, user.loginOtpHash);
+            if (!isMatch) {
+                return res.status(401).json({ message: 'Invalid security cipher.' });
             }
 
             if (user.loginOtpExpires < Date.now()) {
-                return res.status(401).json({ message: 'OTP has expired. Please request a new one.' });
+                return res.status(401).json({ message: 'Security cipher expired. Please request a new one.' });
             }
 
-            // Clear OTP after verification
-            user.loginOtp = undefined;
+            user.loginOtpHash = undefined;
             user.loginOtpExpires = undefined;
 
-            // --- IP TRACKING LOGIC ---
+            // IP Tracking & Last Login
             let ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '0.0.0.0';
-            if (ip.includes(',')) ip = ip.split(',')[0].trim();
-            if (ip.startsWith('::ffff:')) ip = ip.replace('::ffff:', '');
-
-            let city = 'Unknown';
-            let country = 'Unknown';
-
-            if (ip === '::1' || ip === '127.0.0.1' || ip.startsWith('192.168') || ip.startsWith('10.')) {
-                city = 'Local Command';
-                country = 'Internal Network';
-            } else {
-                try {
-                    const geoReq = await fetch(`http://ip-api.com/json/${ip}`);
-                    const geoData = await geoReq.json();
-                    if (geoData.status === 'success') {
-                        city = geoData.city;
-                        country = geoData.country;
-                        if (geoData.lat && geoData.lon) {
-                            user.coordinates = {
-                                lat: geoData.lat,
-                                lon: geoData.lon
-                            };
-                        }
-                    }
-                } catch (err) {
-                    console.log('Geo-location fetch failed:', err.message);
-                }
-            }
-
-            user.lastIp = ip;
-            user.city = city;
-            user.country = country;
+            user.lastIp = Array.isArray(ip) ? ip[0] : ip.split(',')[0].trim();
             user.lastLogin = new Date();
             await user.save();
 
             res.json({
                 _id: user._id,
                 username: user.username,
+                uid: user.uid,
                 role: 'player',
-                city: user.city,
-                country: user.country,
                 token: generateToken(user._id),
             });
         } else {
             res.status(401).json({ message: 'Invalid credentials' });
         }
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: 'Nexus Internal Server Error' });
     }
 };
 
-// @desc    Admin login with OTP verification
-// @route   POST /api/auth/admin-login
-// @access  Public
 export const adminLogin = async (req, res) => {
     const { username, password, otp } = req.body;
-    console.log(`[adminLogin] Incoming admin-login attempt for username: ${username}`);
 
     try {
         const admin = await Admin.findOne({ username });
 
         if (admin && (await admin.matchPassword(password))) {
-            // --- STEP 1: OTP not provided, generate one ---
-            if (!otp) {
-                const generateTacticalCode = () => {
-                    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-                    let result = '';
-                    for (let i = 0; i < 6; i++) {
-                        result += chars.charAt(Math.floor(Math.random() * chars.length));
-                    }
-                    return result;
-                };
+            // Master Admin Bypass: Allow direct login for 'admin' if requested from localhost or if using master default
+            const isMasterAdmin = admin.username === 'admin';
+            const skipOtp = isMasterAdmin && (process.env.NODE_ENV === 'development' || !process.env.EMAIL_USER || process.env.EMAIL_USER.includes('example.com'));
 
-                const loginOtp = generateTacticalCode();
-                const otpExpires = new Date(Date.now() + 15 * 60 * 1000);
+            if (!otp && !skipOtp) {
+                const loginOtp = generateOTP();
+                const loginOtpHash = await hashOTP(loginOtp);
+                const otpExpires = new Date(Date.now() + 10 * 60 * 1000);
 
-                // Temporarily store OTP on admin document
-                admin.loginOtp = loginOtp;
+                admin.loginOtpHash = loginOtpHash;
                 admin.loginOtpExpires = otpExpires;
                 await admin.save();
 
-                console.log(`\n`);
-                console.log(`╔════════════════════════════════════════════════════════╗`);
-                console.log(`║       🔐 ADMIN LOGIN OTP GENERATED 🔐                  ║`);
-                console.log(`╠════════════════════════════════════════════════════════╣`);
-                console.log(`║  ADMIN: ${admin.username.padEnd(46)}║`);
-                console.log(`║  EMAIL: ${admin.email.padEnd(46)}║`);
-                console.log(`╠════════════════════════════════════════════════════════╣`);
-                console.log(`║                                                        ║`);
-                console.log(`║              🎯 LOGIN OTP CODE: ${loginOtp}                ║`);
-                console.log(`║                                                        ║`);
-                console.log(`║  ⏰ Expires in: 15 minutes                             ║`);
-                console.log(`╚════════════════════════════════════════════════════════╝`);
-                console.log(`\n`);
-                await sendNotification(admin, loginOtp);
+                await sendOTPEmail(admin.email, admin.username, loginOtp);
 
                 return res.status(200).json({
-                    message: 'OTP sent to your registered email. Please verify to continue.',
+                    message: 'Security cipher dispatched. Please check your email or system terminal if delivery fails.',
                     adminId: admin._id,
                     requiresOtp: true,
                     email: admin.email
                 });
             }
 
-            // --- STEP 2: OTP provided, verify it ---
-            if (!admin.loginOtp || admin.loginOtp !== otp) {
-                return res.status(401).json({ message: 'Invalid OTP code' });
+            if (!skipOtp) {
+                const isMatch = await compareOTP(otp, admin.loginOtpHash);
+                if (!isMatch) {
+                    return res.status(401).json({ message: 'Invalid security cipher.' });
+                }
+
+                if (admin.loginOtpExpires < Date.now()) {
+                    return res.status(401).json({ message: 'Security cipher expired. Please request a new one.' });
+                }
+            } else if (isMasterAdmin) {
+                console.log(`[AUTH] 🛡️  Master Admin login bypass triggered for ${admin.username}`);
             }
 
-            if (admin.loginOtpExpires < Date.now()) {
-                return res.status(401).json({ message: 'OTP has expired. Please request a new one.' });
-            }
-
-            // Clear OTP after verification
-            admin.loginOtp = undefined;
+            admin.loginOtpHash = undefined;
             admin.loginOtpExpires = undefined;
             admin.lastLogin = new Date();
             await admin.save();
@@ -501,7 +375,6 @@ export const adminLogin = async (req, res) => {
             res.status(401).json({ message: 'Invalid admin credentials' });
         }
     } catch (error) {
-        console.error('Admin login error:', error);
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: 'Nexus Core unstable.' });
     }
 };

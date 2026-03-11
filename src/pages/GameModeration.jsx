@@ -39,8 +39,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
 
 export default function GameModeration() {
+  const { user } = useAuth();
   const [mods, setMods] = useState([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("");
@@ -64,17 +66,10 @@ export default function GameModeration() {
       if (statusFilter && statusFilter !== 'all') params.append("status", statusFilter);
       if (severityFilter && severityFilter !== 'all') params.append("severity", severityFilter);
 
-      const storedUser = localStorage.getItem('chess_admin_user');
-      const token = storedUser ? JSON.parse(storedUser).token : null;
-
-      if (!token && process.env.NODE_ENV === 'production') {
-        throw new Error("No admin token found. Please log in again.");
-      }
-
-      const headers = { 'Content-Type': 'application/json' };
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
+      const headers = {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${user?.token}`
+      };
 
       const response = await fetch(`/api/game-moderation?${params}`, {
         headers
@@ -98,10 +93,10 @@ export default function GameModeration() {
 
   const handleTerminateGame = async (gameId, reason) => {
     try {
-      const storedUser = localStorage.getItem('chess_admin_user');
-      const token = storedUser ? JSON.parse(storedUser).token : null;
-      const headers = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const headers = {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${user?.token}`
+      };
 
       const response = await fetch("/api/game-moderation/terminate", {
         method: "POST",
@@ -144,10 +139,10 @@ export default function GameModeration() {
     if (!reason) return;
 
     try {
-      const storedUser = localStorage.getItem('chess_admin_user');
-      const token = storedUser ? JSON.parse(storedUser).token : null;
-      const headers = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const headers = {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${user?.token}`
+      };
 
       const response = await fetch("/api/game-moderation/bulk-terminate", {
         method: "POST",
@@ -171,10 +166,10 @@ export default function GameModeration() {
     if (!reason) return;
 
     try {
-      const storedUser = localStorage.getItem('chess_admin_user');
-      const token = storedUser ? JSON.parse(storedUser).token : null;
-      const headers = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const headers = {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${user?.token}`
+      };
 
       const response = await fetch("/api/game-moderation/bulk-ban", {
         method: "POST",

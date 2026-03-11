@@ -14,8 +14,10 @@ import {
 } from "@/components/ui/table";
 import { Copy, Eye, EyeOff, Trash2, Plus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
 
 export default function ApiKeys() {
+  const { user } = useAuth();
   const [keys, setKeys] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showSecret, setShowSecret] = useState({});
@@ -32,9 +34,11 @@ export default function ApiKeys() {
   const fetchKeys = async () => {
     try {
       setLoading(true);
-      const response = await fetch("/api/api-keys");
+      const response = await fetch("/api/api-keys", {
+        headers: { "Authorization": `Bearer ${user?.token}` }
+      });
       if (!response.ok) throw new Error("Failed to fetch API keys");
-      
+
       const data = await response.json();
       setKeys(data);
     } catch (error) {
@@ -49,12 +53,15 @@ export default function ApiKeys() {
     try {
       const response = await fetch("/api/api-keys", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${user?.token}`
+        },
         body: JSON.stringify(formData)
       });
 
       if (!response.ok) throw new Error("Failed to create API key");
-      
+
       const result = await response.json();
       toast.success("API Key created");
       setFormData({ name: "", permissions: [] });
@@ -69,7 +76,10 @@ export default function ApiKeys() {
     try {
       const response = await fetch("/api/api-keys/revoke", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${user?.token}`
+        },
         body: JSON.stringify({ keyId })
       });
 

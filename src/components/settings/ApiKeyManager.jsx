@@ -4,8 +4,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
 
 export function ApiKeyManager({ onClose }) {
+  const { user } = useAuth();
   const [keys, setKeys] = useState([]);
   const [loading, setLoading] = useState(true);
   const [newName, setNewName] = useState("");
@@ -14,9 +16,8 @@ export function ApiKeyManager({ onClose }) {
     let mounted = true;
     const fetchKeys = async () => {
       try {
-        const token = localStorage.getItem('token');
         const res = await fetch('/api/admin/api-keys', {
-          headers: { 'Authorization': `Bearer ${token}` }
+          headers: { 'Authorization': `Bearer ${user?.token}` }
         });
         if (!res.ok) throw new Error('Failed to fetch API keys');
         const data = await res.json();
@@ -30,15 +31,14 @@ export function ApiKeyManager({ onClose }) {
     };
     fetchKeys();
     return () => { mounted = false; };
-  }, []);
+  }, [user?.token]);
 
   const createKey = async () => {
     if (!newName.trim()) return toast.error('Enter a name for the key');
     try {
-      const token = localStorage.getItem('token');
       const res = await fetch('/api/admin/api-keys', {
         method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        headers: { 'Authorization': `Bearer ${user?.token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: newName })
       });
       if (!res.ok) throw new Error('Failed to create API key');
@@ -79,7 +79,7 @@ export function ApiKeyManager({ onClose }) {
                   <ul className="space-y-2">
                     {keys.map(k => (
                       <li key={k._id} className="font-mono text-sm">
-                        {k.name} - {k.key?.slice(0,8)}...
+                        {k.name} - {k.key?.slice(0, 8)}...
                       </li>
                     ))}
                   </ul>

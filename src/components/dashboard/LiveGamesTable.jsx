@@ -1,12 +1,14 @@
 import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Play, Pause, Trash2, Eye, Loader2, Ban, Globe, Clock, Hash, Trophy, Swords } from "lucide-react";
+import { Play, Pause, Trash2, Eye, Loader2, Ban, Globe, Clock, Hash, Trophy, Swords, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { GameViewerModal } from "./GameViewerModal";
 import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
 
 export function LiveGamesTable() {
+  const { user } = useAuth();
   const [games, setGames] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -17,11 +19,15 @@ export function LiveGamesTable() {
     fetchGames();
     const interval = setInterval(fetchGames, 4000); // 4s rapid refresh
     return () => clearInterval(interval);
-  }, []);
+  }, [user?.token]);
 
   const fetchGames = async () => {
     try {
-      const response = await fetch('/api/games?status=playing');
+      const response = await fetch('/api/games?status=playing', {
+        headers: {
+          'Authorization': `Bearer ${user?.token}`
+        }
+      });
       if (!response.ok) throw new Error('Connection Failed');
       const data = await response.json();
       setGames(Array.isArray(data.games) ? data.games : []);
@@ -39,7 +45,7 @@ export function LiveGamesTable() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          // 'Authorization': `Bearer ${localStorage.getItem('token')}` // Add if auth helps
+          'Authorization': `Bearer ${user?.token}`
         },
         body: JSON.stringify({ action })
       });
@@ -50,6 +56,35 @@ export function LiveGamesTable() {
       }
     } catch (err) {
       toast.error('Action Failed');
+    }
+  };
+
+  const handleFlag = async (gameId) => {
+    const reason = window.prompt("Enter reason (e.g., Toxic Chat, Engine Use, Stalling, Harassment):");
+    if (!reason) return;
+
+    try {
+      const response = await fetch('/api/game-moderation/flag', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${user?.token}`
+        },
+        body: JSON.stringify({
+          gameId,
+          reason,
+          severity: 'HIGH'
+        })
+      });
+
+      if (response.ok) {
+        toast.success("Game flagged for moderation review");
+      } else {
+        const data = await response.json();
+        throw new Error(data.message || "Failed to flag game");
+      }
+    } catch (error) {
+      toast.error(error.message);
     }
   };
 
@@ -184,6 +219,15 @@ export function LiveGamesTable() {
                 >
                   <Eye className="w-3.5 h-3.5 mr-2" />
                   Spectate
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => handleFlag(game._id)}
+                  className="h-10 w-10 rounded-lg text-white/20 hover:text-amber-500 hover:bg-amber-500/10 transition-all border border-transparent hover:border-amber-500/20"
+                  title="Flag for Moderation"
+                >
+                  <AlertTriangle className="w-4 h-4" />
                 </Button>
                 <Button
                   variant="ghost"

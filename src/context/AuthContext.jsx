@@ -30,6 +30,16 @@ export const AuthProvider = ({ children }) => {
         return () => clearTimeout(timer);
     }, []);
 
+    // Helper for global unauthorized handling
+    const handleUnauthorized = (data) => {
+        if (data.code === 'USER_NOT_FOUND' || data.code === 'TOKEN_INVALID') {
+            console.warn("Session invalidated by server. Clearing local credentials...");
+            logout();
+            return true;
+        }
+        return false;
+    };
+
 
     const login = async (username, password, role = 'admin', otp = null) => {
         try {
@@ -136,8 +146,12 @@ export const AuthProvider = ({ children }) => {
                 return { success: false, message: data.message || "Verification failed" };
             }
 
+            // SUCCESS - Auto login with the received token
+            const userData = { ...data };
+            setUser(userData);
+            localStorage.setItem("chess_admin_user", JSON.stringify(userData));
             setHasRegisteredUser(true);
-            return { success: true, message: "Account verified successfully. Please login." };
+            return { success: true, message: "Identity verified. Strategic clearance granted." };
 
         } catch (error) {
             return { success: false, message: error.message };
@@ -190,6 +204,7 @@ export const AuthProvider = ({ children }) => {
             register,
             verifyOtp,
             resendOtp,
+            handleUnauthorized,
             updateUser,
             loading,
             hasRegisteredUser
@@ -226,10 +241,6 @@ export const ProtectedRoute = ({ children, allowedRoles }) => {
     }
 
     if (allowedRoles && !allowedRoles.includes(user.role)) {
-        // Redirection based on role
-        if (user.role === 'player') {
-            return <Navigate to="/player" replace />;
-        }
         return <Navigate to="/" replace />;
     }
 

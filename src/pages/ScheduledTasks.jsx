@@ -21,8 +21,10 @@ import {
 } from "@/components/ui/table";
 import { Play, Plus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
 
 export default function ScheduledTasks() {
+  const { user } = useAuth();
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
@@ -40,9 +42,11 @@ export default function ScheduledTasks() {
   const fetchTasks = async () => {
     try {
       setLoading(true);
-      const response = await fetch("/api/tasks");
+      const response = await fetch("/api/tasks", {
+        headers: { "Authorization": `Bearer ${user?.token}` }
+      });
       if (!response.ok) throw new Error("Failed to fetch tasks");
-      
+
       const data = await response.json();
       setTasks(data);
     } catch (error) {
@@ -57,7 +61,10 @@ export default function ScheduledTasks() {
     try {
       const response = await fetch("/api/tasks", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${user?.token}`
+        },
         body: JSON.stringify(formData)
       });
 
@@ -74,7 +81,8 @@ export default function ScheduledTasks() {
   const handleExecute = async (taskId) => {
     try {
       const response = await fetch(`/api/tasks/${taskId}/execute`, {
-        method: "POST"
+        method: "POST",
+        headers: { "Authorization": `Bearer ${user?.token}` }
       });
 
       if (!response.ok) throw new Error("Failed to execute task");

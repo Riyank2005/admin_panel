@@ -19,6 +19,12 @@ const gameSchema = mongoose.Schema({
         type: String,
         required: true
     },
+    whiteEloAfter: {
+        type: Number
+    },
+    blackEloAfter: {
+        type: Number
+    },
     timeControl: {
         type: String,
         required: true
@@ -43,6 +49,14 @@ const gameSchema = mongoose.Schema({
     pgn: {
         type: String
     },
+    fen: {
+        type: String,
+        default: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+    },
+    moveList: {
+        type: [String], // UCI format moves e.g. ['e2e4', 'e7e5', 'g1f3']
+        default: []
+    },
     messages: [{
         sender: { type: String, required: true }, // username or 'system'
         text: { type: String, required: true },
@@ -55,6 +69,10 @@ const gameSchema = mongoose.Schema({
     tournamentId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Tournament'
+    },
+    statsUpdated: {
+        type: Boolean,
+        default: false
     }
 }, {
     timestamps: true

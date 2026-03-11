@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardContent, CardTitle } from "@/components/ui/card";
+import { useAuth } from "@/context/AuthContext";
 
-export function NotificationHistory({ onClose = () => {} }) {
+export function NotificationHistory({ onClose = () => { } }) {
+  const { user } = useAuth();
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -10,7 +12,9 @@ export function NotificationHistory({ onClose = () => {} }) {
     let mounted = true;
     (async () => {
       try {
-        const res = await fetch('/api/notifications?limit=20');
+        const res = await fetch('/api/notifications?limit=20', {
+          headers: { "Authorization": `Bearer ${user?.token}` }
+        });
         if (!res.ok) throw new Error('Failed');
         const data = await res.json();
         if (!mounted) return;

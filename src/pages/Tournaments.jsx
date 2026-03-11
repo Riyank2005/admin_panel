@@ -36,13 +36,15 @@ import {
 import {
   Trophy, Plus, Play, Pause, Users, Eye, Settings, Edit,
   Ban, Globe, Clock, ShieldCheck, ListOrdered,
-  Share2, Zap, Target, FileDown
+  Share2, Zap, Target, FileDown, Award, DollarSign, UserMinus, AlertTriangle, X
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { jsPDF } from "jspdf";
 import "jspdf-autotable";
+import { useAuth } from "@/context/AuthContext";
 
 export default function Tournaments() {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [tournaments, setTournaments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -54,6 +56,9 @@ export default function Tournaments() {
   const [players, setPlayers] = useState([]);
   const [registeringPlayer, setRegisteringPlayer] = useState("");
   const [isRegistering, setIsRegistering] = useState(false);
+  const [playerToRemove, setPlayerToRemove] = useState(null); // { id, username }
+  const [isRemoveDialogOpen, setIsRemoveDialogOpen] = useState(false);
+  const [isRemoving, setIsRemoving] = useState(false);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -61,6 +66,7 @@ export default function Tournaments() {
     timeControl: "10+0",
     maxPlayers: "64",
     prize: "",
+    entryFee: "0",
     startTime: "",
     registrationEndDate: "",
   });
@@ -72,9 +78,9 @@ export default function Tournaments() {
 
   const fetchPlayers = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const headers = {};
-      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const headers = {
+        "Authorization": `Bearer ${user?.token}`
+      };
 
       const response = await fetch("/api/users?limit=100", {
         headers,
@@ -118,7 +124,8 @@ export default function Tournaments() {
       doc.text(`ID: ${(tournament._id || tournament.id || "N/A").toUpperCase()}`, 15, 78);
       doc.text(`FORMAT: ${tournament.timeControl}`, 15, 86);
       doc.text(`PRIZE POOL: ${tournament.prize}`, 15, 94);
-      doc.text(`STATUS: ${tournament.status.toUpperCase()}`, 15, 102);
+      doc.text(`ENTRY FEE: ${(tournament.entryFee || 0) > 0 ? `$${tournament.entryFee}` : 'FREE'}`, 15, 102);
+      doc.text(`STATUS: ${tournament.status.toUpperCase()}`, 15, 110);
 
       doc.setFontSize(14);
       doc.text("OPERATOR STANDINGS", 15, 120);
@@ -157,9 +164,9 @@ export default function Tournaments() {
   const fetchTournaments = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem("token");
-      const headers = {};
-      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const headers = {
+        "Authorization": `Bearer ${user?.token}`
+      };
 
       const response = await fetch("/api/tournaments", {
         headers,
@@ -190,11 +197,10 @@ export default function Tournaments() {
 
     try {
       setIsRegistering(true);
-      const token = localStorage.getItem("token");
       const headers = {
         "Content-Type": "application/json",
+        "Authorization": `Bearer ${user?.token}`
       };
-      if (token) headers["Authorization"] = `Bearer ${token}`;
 
       const response = await fetch(`/api/tournaments/${selectedTournament._id}/register`, {
         method: "POST",
@@ -222,18 +228,25 @@ export default function Tournaments() {
     }
   };
 
-  const handleKickPlayer = async (playerId, username) => {
-    if (!window.confirm(`Are you sure you want to remove ${username} from this tournament?`)) return;
+  const handleKickPlayer = (playerId, username) => {
+    // playerId may be an object (populated) or a string — normalise it
+    const id = playerId?._id ? playerId._id.toString() : playerId?.toString();
+    setPlayerToRemove({ id, username });
+    setIsRemoveDialogOpen(true);
+  };
 
+  const performRemovePlayer = async () => {
+    if (!playerToRemove) return;
     try {
-      const token = localStorage.getItem("token");
-      const headers = {};
-      if (token) headers["Authorization"] = `Bearer ${token}`;
+      setIsRemoving(true);
+      const headers = {
+        "Authorization": `Bearer ${user?.token}`
+      };
 
-      const response = await fetch(`/api/tournaments/${selectedTournament._id}/register/${playerId}`, {
-        method: "DELETE",
-        headers,
-      });
+      const response = await fetch(
+        `/api/tournaments/${selectedTournament._id}/register/${playerToRemove.id}`,
+        { method: "DELETE", headers }
+      );
 
       if (!response.ok) {
         const errorData = await response.json();
@@ -243,9 +256,13 @@ export default function Tournaments() {
       const updatedTournament = await response.json();
       setSelectedTournament(updatedTournament);
       setTournaments(tournaments.map(t => t._id === updatedTournament._id ? updatedTournament : t));
-      toast.success(`${username} has been removed from the mission.`);
+      toast.success(`${playerToRemove.username} has been removed from the tournament.`);
+      setIsRemoveDialogOpen(false);
+      setPlayerToRemove(null);
     } catch (error) {
       toast.error(error.message);
+    } finally {
+      setIsRemoving(false);
     }
   };
 
@@ -256,11 +273,10 @@ export default function Tournaments() {
     }
 
     try {
-      const token = localStorage.getItem("token");
       const headers = {
         "Content-Type": "application/json",
+        "Authorization": `Bearer ${user?.token}`
       };
-      if (token) headers["Authorization"] = `Bearer ${token}`;
 
       const response = await fetch("/api/tournaments", {
         method: "POST",
@@ -270,6 +286,7 @@ export default function Tournaments() {
           timeControl: formData.timeControl,
           maxPlayers: parseInt(formData.maxPlayers),
           prize: formData.prize,
+          entryFee: Number(formData.entryFee?.toString().replace(/[^0-9.]/g, '')) || 0,
           startTime: formData.startTime,
           registrationEndDate: formData.registrationEndDate,
         }),
@@ -284,7 +301,7 @@ export default function Tournaments() {
       const newTournament = await response.json();
       setTournaments([newTournament, ...tournaments]);
       setIsCreateOpen(false);
-      setFormData({ name: "", timeControl: "10+0", maxPlayers: "64", prize: "", startTime: "", registrationEndDate: "" });
+      setFormData({ name: "", timeControl: "10+0", maxPlayers: "64", prize: "", entryFee: "0", startTime: "", registrationEndDate: "" });
       toast.success(`Tournament "${formData.name}" created successfully!`);
     } catch (error) {
       toast.error(error.message);
@@ -298,6 +315,7 @@ export default function Tournaments() {
       timeControl: tournament.timeControl,
       maxPlayers: tournament.maxPlayers.toString(),
       prize: tournament.prize.replace('$', ''),
+      entryFee: (tournament.entryFee || 0).toString(),
       startTime: tournament.startTime ? new Date(tournament.startTime).toISOString().slice(0, 16) : "",
       registrationEndDate: tournament.registrationEndDate ? new Date(tournament.registrationEndDate).toISOString().slice(0, 16) : "",
     });
@@ -311,11 +329,10 @@ export default function Tournaments() {
     }
 
     try {
-      const token = localStorage.getItem("token");
       const headers = {
         "Content-Type": "application/json",
+        "Authorization": `Bearer ${user?.token}`
       };
-      if (token) headers["Authorization"] = `Bearer ${token}`;
 
       const response = await fetch(`/api/tournaments/${editingTournamentId}`, {
         method: "PUT",
@@ -325,6 +342,7 @@ export default function Tournaments() {
           timeControl: formData.timeControl,
           maxPlayers: parseInt(formData.maxPlayers),
           prize: formData.prize,
+          entryFee: Number(formData.entryFee?.toString().replace(/[^0-9.]/g, '')) || 0,
           startTime: formData.startTime,
           registrationEndDate: formData.registrationEndDate,
         }),
@@ -338,7 +356,7 @@ export default function Tournaments() {
       const updatedTournament = await response.json();
       setTournaments(tournaments.map(t => (t._id || t.id) === editingTournamentId ? updatedTournament : t));
       setIsEditOpen(false);
-      setFormData({ name: "", timeControl: "10+0", maxPlayers: "64", prize: "", startTime: "", registrationEndDate: "" });
+      setFormData({ name: "", timeControl: "10+0", maxPlayers: "64", prize: "", entryFee: "0", startTime: "", registrationEndDate: "" });
       toast.success(`Tournament updated successfully!`);
     } catch (error) {
       toast.error(error.message);
@@ -347,9 +365,10 @@ export default function Tournaments() {
 
   const handleStatusChange = async (id, status, name) => {
     try {
-      const token = localStorage.getItem("token");
-      const headers = { "Content-Type": "application/json" };
-      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const headers = {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${user?.token}`
+      };
 
       const response = await fetch(`/api/tournaments/${id}/status`, {
         method: "PATCH",
@@ -371,9 +390,9 @@ export default function Tournaments() {
 
   const handleDelete = async (id, name) => {
     try {
-      const token = localStorage.getItem("token");
-      const headers = {};
-      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const headers = {
+        "Authorization": `Bearer ${user?.token}`
+      };
 
       const response = await fetch(`/api/tournaments/${id}`, {
         method: "DELETE",
@@ -458,15 +477,26 @@ export default function Tournaments() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Prize Pool</Label>
-                  <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-primary font-bold">$</span>
-                    <Input
-                      value={formData.prize}
-                      onChange={(e) => setFormData({ ...formData, prize: e.target.value })}
-                      placeholder="0.00"
-                      className="h-12 pl-8 rounded-xl bg-white/[0.03] border-white/5 text-white"
-                    />
+                  <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Prize Pool & Entry Fee</Label>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="relative">
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-primary font-bold">$</span>
+                      <Input
+                        value={formData.prize}
+                        onChange={(e) => setFormData({ ...formData, prize: e.target.value })}
+                        placeholder="Prize"
+                        className="h-12 pl-8 rounded-xl bg-white/[0.03] border-white/5 text-white"
+                      />
+                    </div>
+                    <div className="relative">
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-emerald-400 font-bold">$</span>
+                      <Input
+                        value={formData.entryFee}
+                        onChange={(e) => setFormData({ ...formData, entryFee: e.target.value })}
+                        placeholder="Fee"
+                        className="h-12 pl-8 rounded-xl bg-white/[0.03] border-white/5 text-white"
+                      />
+                    </div>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
@@ -551,15 +581,26 @@ export default function Tournaments() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Prize Pool</Label>
-                  <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-primary font-bold">$</span>
-                    <Input
-                      value={formData.prize}
-                      onChange={(e) => setFormData({ ...formData, prize: e.target.value })}
-                      placeholder="0.00"
-                      className="h-12 pl-8 rounded-xl bg-white/[0.03] border-white/5 text-white"
-                    />
+                  <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Prize Pool & Entry Fee</Label>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="relative">
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-primary font-bold">$</span>
+                      <Input
+                        value={formData.prize}
+                        onChange={(e) => setFormData({ ...formData, prize: e.target.value })}
+                        placeholder="Prize"
+                        className="h-12 pl-8 rounded-xl bg-white/[0.03] border-white/5 text-white"
+                      />
+                    </div>
+                    <div className="relative">
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-emerald-400 font-bold">$</span>
+                      <Input
+                        value={formData.entryFee}
+                        onChange={(e) => setFormData({ ...formData, entryFee: e.target.value })}
+                        placeholder="Fee"
+                        className="h-12 pl-8 rounded-xl bg-white/[0.03] border-white/5 text-white"
+                      />
+                    </div>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
@@ -615,9 +656,9 @@ export default function Tournaments() {
           </p>
         </div>
         <div className="rounded-[2rem] p-6 border border-white/5 bg-white/[0.02] backdrop-blur-md relative overflow-hidden group">
-          <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Prize Pool</p>
-          <p className="text-3xl font-bold text-primary mt-4 tracking-tight tabular-nums">
-            ${loading ? "..." : tournaments.reduce((sum, t) => sum + parseInt(t.prize?.replace(/\$|,/g, '') || 0), 0).toLocaleString()}
+          <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Total Fees Collected</p>
+          <p className="text-3xl font-bold text-emerald-400 mt-4 tracking-tight tabular-nums">
+            ${loading ? "..." : tournaments.reduce((sum, t) => sum + (t.entryFee || 0) * (t.players || 0), 0).toLocaleString()}
           </p>
         </div>
       </div>
@@ -633,6 +674,7 @@ export default function Tournaments() {
                 <TableHead className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Format</TableHead>
                 <TableHead className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Players</TableHead>
                 <TableHead className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Prize</TableHead>
+                <TableHead className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Entry Fee</TableHead>
                 <TableHead className="text-xs font-bold uppercase tracking-wider text-muted-foreground text-center">Status</TableHead>
                 <TableHead className="text-xs font-bold uppercase tracking-wider text-muted-foreground text-right px-6">Actions</TableHead>
               </TableRow>
@@ -685,6 +727,9 @@ export default function Tournaments() {
                       </div>
                     </TableCell>
                     <TableCell className="font-bold text-primary text-sm tabular-nums tracking-tight">{tournament.prize}</TableCell>
+                    <TableCell className="font-bold text-emerald-400 text-sm tabular-nums tracking-tight uppercase">
+                      {(tournament.entryFee || 0) > 0 ? `$${tournament.entryFee}` : 'Free'}
+                    </TableCell>
                     <TableCell className="text-center">
                       <Badge
                         className={cn(
@@ -861,14 +906,16 @@ export default function Tournaments() {
                   <TabsContent value="overview" className="mt-0 space-y-8 animate-in slide-in-from-bottom-2 duration-500">
                     <div className="grid grid-cols-4 gap-6">
                       <div className="bg-white/[0.03] border border-white/5 rounded-3xl p-6 flex flex-col gap-2">
-                        <Zap className="h-5 w-5 text-primary mb-2" />
-                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">Format</span>
-                        <span className="text-xl font-black text-white font-mono">{selectedTournament.timeControl}</span>
-                      </div>
-                      <div className="bg-white/[0.03] border border-white/5 rounded-3xl p-6 flex flex-col gap-2">
-                        <Target className="h-5 w-5 text-primary mb-2" />
+                        <Trophy className="h-5 w-5 text-primary mb-2" />
                         <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">Prize Pool</span>
                         <span className="text-xl font-black text-primary font-mono">{selectedTournament.prize}</span>
+                      </div>
+                      <div className="bg-white/[0.03] border border-white/5 rounded-3xl p-6 flex flex-col gap-2">
+                        <DollarSign className="h-5 w-5 text-emerald-400 mb-2" />
+                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">Entry Fee</span>
+                        <span className="text-xl font-black text-emerald-400 font-mono">
+                          {(selectedTournament.entryFee || 0) > 0 ? `$${selectedTournament.entryFee}` : 'FREE'}
+                        </span>
                       </div>
                       <div className="bg-white/[0.03] border border-white/5 rounded-3xl p-6 flex flex-col gap-2">
                         <Clock className="h-5 w-5 text-primary mb-2" />
@@ -898,9 +945,51 @@ export default function Tournaments() {
                           style={{ width: `${((selectedTournament.currentRound / (selectedTournament.totalRounds || 5)) * 100) || 0}%` }}
                         />
                       </div>
-                      <p className="text-xs text-muted-foreground/60 font-medium leading-relaxed mt-4 italic">
-                        Current tactical mission is in {selectedTournament.status} state. Round {selectedTournament.currentRound || 0} analysis and pairings are active. Ensure all operators are online for sync.
-                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-8">
+                      {/* Reward Distribution */}
+                      <div className="space-y-4">
+                        <h3 className="text-sm font-black text-white uppercase tracking-[0.2em] flex items-center gap-3">
+                          <Award className="h-5 w-5 text-amber-500" />
+                          Reward Distribution
+                        </h3>
+                        <div className="space-y-2">
+                          {(selectedTournament.prizePoolDetail?.distribution || [
+                            { rank: 1, percentage: 50, amount: (parseInt(selectedTournament.prize?.replace(/[^0-9]/g, '')) || 0) * 0.5 },
+                            { rank: 2, percentage: 30, amount: (parseInt(selectedTournament.prize?.replace(/[^0-9]/g, '')) || 0) * 0.3 },
+                            { rank: 3, percentage: 20, amount: (parseInt(selectedTournament.prize?.replace(/[^0-9]/g, '')) || 0) * 0.2 }
+                          ]).map((d, i) => (
+                            <div key={i} className="flex items-center justify-between p-4 rounded-2xl bg-white/[0.03] border border-white/5">
+                              <span className="text-xs font-bold text-white/50">RANK #{d.rank}</span>
+                              <div className="text-right">
+                                <p className="text-sm font-black text-amber-500">${d.amount?.toLocaleString()}</p>
+                                <p className="text-[10px] font-bold text-white/20 uppercase">{d.percentage}% ALLOCATION</p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Combat Rules */}
+                      <div className="space-y-4">
+                        <h3 className="text-sm font-black text-white uppercase tracking-[0.2em] flex items-center gap-3">
+                          <ShieldCheck className="h-5 w-5 text-primary" />
+                          Enforced Protocols
+                        </h3>
+                        <div className="bg-primary/5 border border-primary/10 rounded-2xl p-6 space-y-3">
+                          {(selectedTournament.rules?.length > 0 ? selectedTournament.rules : [
+                            "Fair Play Protocol: No engine assistance.",
+                            "Connection: Active signal required.",
+                            "Sportsmanship: Professional conduct only."
+                          ]).map((rule, ridx) => (
+                            <div key={ridx} className="flex items-start gap-3">
+                              <div className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5" />
+                              <span className="text-xs text-white/60 leading-relaxed">{rule}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
                     </div>
                   </TabsContent>
 
@@ -968,11 +1057,13 @@ export default function Tournaments() {
                                 <TableCell className="text-right pr-8">
                                   <Button
                                     variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 text-rose-500 hover:bg-rose-500/10 rounded-lg"
+                                    size="sm"
+                                    className="h-8 px-3 gap-1.5 text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 border border-rose-500/20 hover:border-rose-500/40 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all"
                                     onClick={() => handleKickPlayer(player.player, player.username)}
+                                    title={`Remove ${player.username} from tournament`}
                                   >
-                                    <Ban className="h-3.5 w-3.5" />
+                                    <UserMinus className="h-3 w-3" />
+                                    Remove
                                   </Button>
                                 </TableCell>
                               </TableRow>
@@ -1152,7 +1243,68 @@ export default function Tournaments() {
                 </div>
               </Tabs>
             </div>
-          )}
+          )
+          }
+        </DialogContent>
+      </Dialog>
+
+      {/* Remove Player Confirmation Modal */}
+      <Dialog open={isRemoveDialogOpen} onOpenChange={(open) => { if (!isRemoving) { setIsRemoveDialogOpen(open); if (!open) setPlayerToRemove(null); } }}>
+        <DialogContent className="bg-[#0f1623] border border-rose-500/20 rounded-2xl p-0 max-w-md outline-none overflow-hidden">
+          <div className="relative">
+            {/* Red glow accent */}
+            <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-rose-700 via-rose-500 to-rose-700" />
+
+            <div className="p-8">
+              <div className="flex items-start gap-4 mb-6">
+                <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center">
+                  <AlertTriangle className="h-6 w-6 text-rose-400" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-black text-white tracking-tight">Remove Player</h3>
+                  <p className="text-sm text-muted-foreground mt-1">This action cannot be undone.</p>
+                </div>
+              </div>
+
+              <div className="bg-white/[0.03] border border-white/5 rounded-xl p-4 mb-6">
+                <p className="text-sm text-white/70 leading-relaxed">
+                  You are about to remove{" "}
+                  <span className="font-black text-white">{playerToRemove?.username}</span>{" "}
+                  from{" "}
+                  <span className="font-black text-white">{selectedTournament?.name}</span>.
+                  Their progress and points will be lost.
+                </p>
+              </div>
+
+              <div className="flex gap-3">
+                <Button
+                  variant="ghost"
+                  onClick={() => { setIsRemoveDialogOpen(false); setPlayerToRemove(null); }}
+                  disabled={isRemoving}
+                  className="flex-1 h-11 rounded-xl border border-white/10 text-muted-foreground hover:text-white hover:bg-white/5 font-bold"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={performRemovePlayer}
+                  disabled={isRemoving}
+                  className="flex-1 h-11 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 hover:text-rose-200 border border-rose-500/30 hover:border-rose-500/50 font-bold transition-all"
+                >
+                  {isRemoving ? (
+                    <span className="flex items-center gap-2">
+                      <span className="h-3.5 w-3.5 border-2 border-rose-400/30 border-t-rose-400 rounded-full animate-spin" />
+                      Removing...
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-2">
+                      <UserMinus className="h-3.5 w-3.5" />
+                      Confirm Remove
+                    </span>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Card, CardHeader, CardContent, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/context/AuthContext';
 
-export function RetentionCohortAnalysis({ onClose = () => {} }) {
+export function RetentionCohortAnalysis({ onClose = () => { } }) {
+  const { user } = useAuth();
   const [cohorts, setCohorts] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -11,7 +13,11 @@ export function RetentionCohortAnalysis({ onClose = () => {} }) {
     (async () => {
       try {
         // Placeholder: fetch minimal cohort data if API exists
-        const res = await fetch('/api/analytics/retention?limit=8');
+        const res = await fetch('/api/analytics/retention?limit=8', {
+          headers: {
+            'Authorization': `Bearer ${user?.token}`
+          }
+        });
         if (!res.ok) throw new Error('No cohort data');
         const data = await res.json();
         if (!mounted) return;

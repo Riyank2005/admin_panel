@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import Admin from '../models/Admin.js';
 import Player from '../models/Player.js';
+import config from '../config/config.js';
 
 export const protect = async (req, res, next) => {
     let token;
@@ -8,41 +9,45 @@ export const protect = async (req, res, next) => {
     if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
         try {
             token = req.headers.authorization.split(' ')[1];
-            const decoded = jwt.verify(token, process.env.JWT_SECRET);
+            const decoded = jwt.verify(token, config.jwtSecret);
+
+            console.log(`[AUTH DEBUG] Verifying token for ID: ${decoded.id}`);
 
             // Try to find in Admin domain first
             let user = await Admin.findById(decoded.id).select('-password');
 
             // If not an admin, check Player domain
             if (!user) {
+                console.log(`[AUTH DEBUG] ID ${decoded.id} not found in Admin, checking Player collection...`);
                 user = await Player.findById(decoded.id).select('-password');
             }
 
-            req.user = user;
             if (!user) {
-                return res.status(401).json({ message: 'Not authorized, token failed' });
+                console.warn(`[AUTH DEBUG] ID ${decoded.id} NOT FOUND in any collection. This usually happens after a database switch.`);
+                return res.status(401).json({
+                    message: 'Session invalid: User not found in current database. Please log out and back in.',
+                    code: 'USER_NOT_FOUND'
+                });
             }
+
+            req.user = user;
+            console.log(`[AUTH DEBUG] User authorized: ${user.username} (Role: ${user.role || 'player'})`);
             return next();
         } catch (error) {
-            console.error('[AUTH] Token verification failed:', error.message);
-            return res.status(401).json({ message: 'Not authorized, token failed' });
+            console.error('[AUTH ERROR] 🚨 Token verification failed:', error.message);
+            return res.status(401).json({
+                message: 'Session expired or invalid. Please log in again.',
+                code: 'TOKEN_INVALID'
+            });
         }
     }
 
-    // If no token, allow in development but mark as SYSTEM/DEBUG_ADMIN
-    // In production, user would be rejected here
-    if (process.env.NODE_ENV === 'development' || !process.env.NODE_ENV) {
-        console.log('[AUTH] No token provided - allowing as DEBUG_ADMIN for development');
-        req.user = {
-            _id: '000000000000000000000000', // Dummy ID to prevent CastError
-            username: 'DEBUG_ADMIN',
-            role: 'admin',
-            clearanceLevel: 'SUPER_ADMIN'
-        };
-        return next();
-    } else {
-        return res.status(401).json({ message: 'Not authorized, no token' });
-    }
+    // If no token, reject the request
+    console.warn(`[AUTH] Unauthorized access attempt: No token provided for ${req.originalUrl}`);
+    return res.status(401).json({
+        message: 'Not authorized, no token provided',
+        code: 'TOKEN_MISSING'
+    });
 };
 
 export const admin = (req, res, next) => {

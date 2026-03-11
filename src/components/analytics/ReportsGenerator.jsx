@@ -19,8 +19,10 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
+import { useAuth } from '@/context/AuthContext';
 
 export function ReportsGenerator({ onClose }) {
+  const { user } = useAuth();
   const [reportType, setReportType] = useState('');
   const [dateRange, setDateRange] = useState({ from: null, to: null });
   const [includeCharts, setIncludeCharts] = useState(true);
@@ -65,10 +67,9 @@ export function ReportsGenerator({ onClose }) {
         includeRawData: includeRawData.toString()
       });
 
-      const token = localStorage.getItem('token');
       const response = await fetch(`/api/analytics/generate-report?${params}`, {
         headers: {
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${user?.token}`
         }
       });
 
@@ -102,11 +103,10 @@ export function ReportsGenerator({ onClose }) {
     }
 
     try {
-      const token = localStorage.getItem('token');
       const response = await fetch('/api/analytics/schedule-report', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          'Authorization': `Bearer ${user?.token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({

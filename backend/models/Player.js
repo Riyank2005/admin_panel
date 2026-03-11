@@ -7,6 +7,11 @@ const playerSchema = mongoose.Schema({
         required: true,
         unique: true
     },
+    uid: {
+        type: String,
+        unique: true,
+        sparse: true // Allows existing users to not have it initially until backfilled
+    },
     email: {
         type: String,
         required: true,
@@ -14,8 +19,9 @@ const playerSchema = mongoose.Schema({
     },
     phone: {
         type: String,
-        required: true,
-        unique: true
+        required: false,
+        unique: true,
+        sparse: true
     },
     password: {
         type: String,
@@ -54,9 +60,11 @@ const playerSchema = mongoose.Schema({
         type: Boolean,
         default: false
     },
-    otp: { type: String },
+    otpHash: { type: String },
     otpExpires: { type: Date },
-    loginOtp: { type: String },
+    otpAttempts: { type: Number, default: 0 },
+    otpLastResent: { type: Date },
+    loginOtpHash: { type: String },
     loginOtpExpires: { type: Date },
     lastIp: { type: String },
     city: { type: String },
@@ -110,9 +118,23 @@ const playerSchema = mongoose.Schema({
     blockedUsers: [{
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Player'
-    }]
+    }],
+    skillModel: {
+        tacticsScore: { type: Number, default: 1200 },
+        endgameScore: { type: Number, default: 1200 },
+        openingScore: { type: Number, default: 1200 },
+        timeManagementScore: { type: Number, default: 1200 },
+        consistencyScore: { type: Number, default: 0 },
+        aggressionIndex: { type: Number, default: 50 },
+        knowledgeGaps: [String],
+        trainingStreak: { type: Number, default: 0 },
+        lastTrainingDate: { type: Date },
+        totalXP: { type: Number, default: 0 },
+        level: { type: Number, default: 1 }
+    }
 }, {
-    timestamps: true
+    timestamps: true,
+    collection: 'users' // Explicitly use the collection from the player app
 });
 
 playerSchema.pre('save', async function () {

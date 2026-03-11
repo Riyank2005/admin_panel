@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Download, Trash2, AlertCircle, CheckCircle, Ban, MessageCircle } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 
 const getActivityColor = (activity) => {
   const colors = {
@@ -31,6 +32,7 @@ const getActivityColor = (activity) => {
 };
 
 export default function UserManagement() {
+  const { user } = useAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedUsers, setSelectedUsers] = useState([]);
@@ -59,9 +61,7 @@ export default function UserManagement() {
       const url = `/api/users/management?${params}`;
       console.log('Fetching from:', url);
 
-      const token = localStorage.getItem('token');
-      const headers = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const headers = { 'Authorization': `Bearer ${user?.token}` };
 
       const response = await fetch(url, { headers });
       console.log('Response status:', response.status);
@@ -69,12 +69,10 @@ export default function UserManagement() {
       if (!response.ok) {
         const errorText = await response.text();
         console.error('Error response:', errorText);
-        throw new Error(`Failed to fetch users (Status: ${response.status}): ${errorText}`);
+        throw new Error(`Failed to fetch users (Status: ${response.status})`);
       }
 
       const data = await response.json();
-      console.log('Fetched users:', data);
-
       setUsers(data.users || []);
     } catch (error) {
       console.error('Fetch error:', error);
@@ -93,9 +91,10 @@ export default function UserManagement() {
     if (!reason) return;
 
     try {
-      const token = localStorage.getItem('token');
-      const headers = { "Content-Type": "application/json" };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const headers = {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${user?.token}`
+      };
 
       const response = await fetch("/api/users/management/bulk-ban", {
         method: "POST",
@@ -121,7 +120,10 @@ export default function UserManagement() {
     try {
       const response = await fetch("/api/users/management/bulk-warn", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${user?.token}`
+        },
         body: JSON.stringify({ userIds: selectedUsers, reason })
       });
 
@@ -136,10 +138,9 @@ export default function UserManagement() {
 
   const exportUsersCSV = async () => {
     try {
-      const token = localStorage.getItem('token');
       const response = await fetch("/api/users/export", {
         headers: {
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${user?.token}`
         }
       });
 
@@ -171,7 +172,10 @@ export default function UserManagement() {
     try {
       const response = await fetch("/api/users/management/warn", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${user?.token}`
+        },
         body: JSON.stringify({ userId, reason })
       });
 
@@ -190,7 +194,10 @@ export default function UserManagement() {
     try {
       const response = await fetch("/api/users/management/ban", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${user?.token}`
+        },
         body: JSON.stringify({ userId, reason })
       });
 

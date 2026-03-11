@@ -12,7 +12,7 @@ import { ModeToggle } from "@/components/mode-toggle";
 import { LegalDialog } from "@/components/legal/LegalDialog";
 
 const Login = () => {
-    const [role, setRole] = useState("player");
+    const role = "admin";
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const [otp, setOtp] = useState("");
@@ -42,9 +42,8 @@ const Login = () => {
                     setStep("otp");
                     toast.success("Security code dispatched! Verification required.");
                 } else {
-                    toast.success(role === "admin" ? "Welcome back, Commander." : "Welcome back to the Arena!");
-                    const targetPath = role === "player" ? "/player" : from;
-                    navigate(targetPath, { replace: true });
+                    toast.success("Welcome back, Commander.");
+                    navigate(from, { replace: true });
                 }
             } else {
                 toast.error(result.message || "Access denied.");
@@ -77,39 +76,16 @@ const Login = () => {
                     </div>
                     <div className="space-y-1">
                         <CardTitle className="text-3xl font-bold tracking-tight">
-                            {step === "credentials" ? (role === "admin" ? "Admin Access" : "Welcome Back") : "Verify Identity"}
+                            {step === "credentials" ? "Admin Access" : "Verify Identity"}
                         </CardTitle>
                         <CardDescription className="text-muted-foreground font-medium">
                             {step === "credentials"
-                                ? (role === "admin" ? "Secure administrative portal" : "Enter your credentials to enter the arena")
+                                ? "Secure administrative portal"
                                 : "Check backend terminal for OTP code"}
                         </CardDescription>
                     </div>
 
-                    {step === "credentials" && (
-                        <div className="flex p-1 bg-secondary/30 rounded-xl max-w-[240px] mx-auto mt-4 border border-border/50">
-                            <button
-                                type="button"
-                                onClick={() => setRole("player")}
-                                className={cn(
-                                    "flex-1 py-2 px-4 rounded-lg text-xs font-bold transition-all",
-                                    role === "player" ? "bg-primary text-primary-foreground shadow-lg" : "text-muted-foreground hover:text-foreground"
-                                )}
-                            >
-                                PLAYER
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setRole("admin")}
-                                className={cn(
-                                    "flex-1 py-2 px-4 rounded-lg text-xs font-bold transition-all",
-                                    role === "admin" ? "bg-primary text-primary-foreground shadow-lg" : "text-muted-foreground hover:text-foreground"
-                                )}
-                            >
-                                ADMIN
-                            </button>
-                        </div>
-                    )}
+
                 </CardHeader>
                 <form onSubmit={handleLogin}>
                     <CardContent className="space-y-6 px-10 pt-4 pb-2">
@@ -138,24 +114,46 @@ const Login = () => {
                                 </div>
                             </>
                         ) : (
-                            <div className="space-y-2 group">
-                                <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground ml-1">OTP Code</Label>
-                                <Input
-                                    placeholder="Enter 6-character OTP..."
-                                    value={otp}
-                                    onChange={(e) => setOtp(e.target.value.toUpperCase())}
-                                    maxLength={6}
-                                    className="h-12 rounded-xl border-border bg-secondary/20 focus:bg-background focus:ring-primary/20 focus:border-primary/30 text-center text-2xl font-bold tracking-widest"
-                                    required
-                                />
-                                <p className="text-xs text-muted-foreground text-center pt-2">Check backend terminal for the OTP code</p>
+                            <div className="space-y-6">
+                                <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground block text-center">Security Cipher</Label>
+                                <div className="flex justify-between gap-2">
+                                    {[0, 1, 2, 3, 4, 5].map((index) => (
+                                        <Input
+                                            key={index}
+                                            id={`otp-${index}`}
+                                            type="text"
+                                            maxLength={1}
+                                            value={otp[index] || ""}
+                                            onChange={(e) => {
+                                                const val = e.target.value.toUpperCase();
+                                                const newOtp = otp.split("");
+                                                newOtp[index] = val.slice(-1);
+                                                const fullOtp = newOtp.join("");
+                                                setOtp(fullOtp);
+                                                if (val && index < 5) {
+                                                    document.getElementById(`otp-${index + 1}`).focus();
+                                                }
+                                            }}
+                                            onKeyDown={(e) => {
+                                                if (e.key === "Backspace" && !otp[index] && index > 0) {
+                                                    document.getElementById(`otp-${index - 1}`).focus();
+                                                }
+                                            }}
+                                            className="w-12 h-14 text-center text-xl font-bold bg-secondary/20 border-border rounded-xl focus:ring-primary/20 transition-all font-mono"
+                                            required
+                                        />
+                                    ))}
+                                </div>
+                                <p className="text-xs text-muted-foreground text-center animate-pulse">
+                                    Check your registered email for the code
+                                </p>
                             </div>
                         )}
                     </CardContent>
                     <CardFooter className="flex flex-col space-y-6 px-10 pb-12 pt-8">
                         {step === "credentials" ? (
                             <Button className="w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold text-md flex items-center justify-center gap-2 group hover:brightness-110 transition-all shadow-lg hover:shadow-primary/25" type="submit">
-                                {role === "admin" ? "Send Admin OTP" : "Sign In"} <Unlock className="w-4 h-4 ml-1 opacity-70" />
+                                Send Admin OTP <Unlock className="w-4 h-4 ml-1 opacity-70" />
                             </Button>
                         ) : (
                             <div className="space-y-3 w-full">

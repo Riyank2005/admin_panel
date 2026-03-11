@@ -42,8 +42,10 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
 
 export default function Users() {
+  const { user: authUser, handleUnauthorized } = useAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -97,22 +99,34 @@ export default function Users() {
       const queryString = buildQueryParams();
       const url = `/api/users?${queryString}`;
 
-      const token = localStorage.getItem('token');
-      const headers = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const headers = { 'Authorization': `Bearer ${authUser?.token}` };
 
       const response = await fetch(url, { headers });
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('Error response:', errorText);
+        let errorData;
+        try {
+          errorData = JSON.parse(errorText);
+        } catch (e) {
+          // Fallback if not JSON
+        }
+
+        console.error('Error response:', errorData || errorText);
+
+        // Global session handling via AuthContext
+        if (errorData && handleUnauthorized(errorData)) {
+          toast.error("Session expired or invalid. Authenticating...");
+          return;
+        }
+
         // Don't throw for 404 (just means no users found/empty DB) if initial load
         if (response.status === 404 && pagination.page === 1 && !searchQuery) {
           setUsers([]);
           setPagination({ ...pagination, total: 0, pages: 0 });
           return;
         }
-        throw new Error(`Failed to fetch users (Status: ${response.status}): ${errorText}`);
+        throw new Error(errorData?.message || `Failed to fetch users (Status: ${response.status})`);
       }
 
       const data = await response.json();
@@ -132,9 +146,10 @@ export default function Users() {
 
   const updateUser = async (id, data) => {
     try {
-      const token = localStorage.getItem('token');
-      const headers = { "Content-Type": "application/json" };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const headers = {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${authUser?.token}`
+      };
 
       const response = await fetch(`/api/users/${id}/status`, {
         method: "PATCH",
@@ -154,9 +169,7 @@ export default function Users() {
     if (!window.confirm("Are you sure you want to permanently delete this user?"))
       return;
     try {
-      const token = localStorage.getItem('token');
-      const headers = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const headers = { 'Authorization': `Bearer ${authUser?.token}` };
 
       const response = await fetch(`/api/users/${id}`, {
         method: "DELETE",
@@ -190,9 +203,10 @@ export default function Users() {
     if (!window.confirm(confirmMessage[operation] || "Continue?")) return;
 
     try {
-      const token = localStorage.getItem('token');
-      const headers = { "Content-Type": "application/json" };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const headers = {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${authUser?.token}`
+      };
 
       const response = await fetch("/api/users", {
         method: "POST",
@@ -228,12 +242,11 @@ export default function Users() {
     if (!window.confirm("Add test users to the database?")) return;
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
       const response = await fetch('/api/system/seed', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${authUser?.token}`
         }
       });
       const data = await response.json();

@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import config from './config.js';
+import Admin from '../models/Admin.js';
 
 const connectDB = async () => {
     try {
@@ -13,6 +14,26 @@ const connectDB = async () => {
         });
 
         console.log(`[DB] ✅ MongoDB Connected: ${conn.connection.host}`);
+
+        // Initialization: Ensure Master Admin exists in the connected database
+        try {
+            const adminCount = await Admin.countDocuments();
+            if (adminCount === 0) {
+                console.log('[INIT] 👑 No administrators detected. Bootstrapping master account...');
+                await Admin.create({
+                    username: 'admin',
+                    email: process.env.ADMIN_EMAIL || 'admin@example.com',
+                    password: 'adminpassword123', // Master Default Password
+                    clearanceLevel: 'SUPER_ADMIN'
+                });
+                console.log('[INIT] ✅ Master Admin created: admin / adminpassword123');
+            } else {
+                console.log(`[INIT] 🛡️  Registry active: ${adminCount} administrator(s) verified.`);
+            }
+        } catch (initErr) {
+            console.error(`[INIT] ⚠️ Initialization warning: ${initErr.message}`);
+        }
+
     } catch (error) {
         console.error(`[DB] ❌ MongoDB Connection Error: ${error.message}`);
         console.error(`[DB] ⚠️  Server will continue but database features may not work`);

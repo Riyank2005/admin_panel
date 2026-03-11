@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useAuth } from '@/context/AuthContext';
 import {
   X,
   Clock,
@@ -14,21 +15,21 @@ import {
   LogOut
 } from 'lucide-react';
 
-export function UserActivityTimeline({ user, onClose }) {
+export function UserActivityTimeline({ user: targetUser, onClose }) {
+  const { user: authUser } = useAuth();
   const [activities, setActivities] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetchUserActivities();
-  }, [user]);
+  }, [targetUser]);
 
   const fetchUserActivities = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
-      const response = await fetch(`/api/users/${user.playerId}/activity`, {
+      const response = await fetch(`/api/users/${targetUser.playerId}/activity`, {
         headers: {
-          'Authorization': `Bearer ${token}`,
+          'Authorization': `Bearer ${authUser?.token}`,
           'Content-Type': 'application/json'
         }
       });

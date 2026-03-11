@@ -13,7 +13,13 @@ const auditLogSchema = mongoose.Schema({
     action: {
         type: String,
         required: true,
-        enum: ['BAN', 'UNBAN', 'SHADOW_BAN', 'DELETE_USER', 'SYSTEM_KILLSWITCH', 'BROADCAST', 'GAME_TERMINATED', 'SETTINGS_UPDATE']
+        enum: [
+            'BAN', 'UNBAN', 'SHADOW_BAN', 'STATUS_UPDATE', 'DELETE_USER',
+            'SYSTEM_KILLSWITCH', 'BROADCAST', 'GAME_TERMINATED',
+            'SETTINGS_UPDATE', 'TOURNAMENT_CREATE', 'TOURNAMENT_UPDATE',
+            'TOURNAMENT_DELETE', 'TOURNAMENT_REGISTER', 'TOURNAMENT_UNREGISTER',
+            'TOURNAMENT_START_ROUND', 'TOURNAMENT_COMPLETE', 'SYSTEM_INIT', 'EXPORT'
+        ]
     },
     target: {
         type: String, // ID of the user, game, or setting changed

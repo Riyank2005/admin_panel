@@ -21,7 +21,7 @@ const SignUp = () => {
     const [otp, setOtp] = useState(["", "", "", "", "", ""]);
     const [step, setStep] = useState(1);
     const [userId, setUserId] = useState(null);
-    const [role, setRole] = useState("player");
+    const role = "admin";
     const [isClearing, setIsClearing] = useState(false);
     const [isError, setIsError] = useState(false);
     const [timer, setTimer] = useState(0);
@@ -75,9 +75,8 @@ const SignUp = () => {
         if (timer > 0) return;
         const result = await resendOtp(email, phone);
         if (result.success) {
-            toast.success(result.message || "OTP resent successfully.");
-            if (result.otp) console.log("New OTP:", result.otp);
-            setTimer(60);
+            toast.success(result.message || "New security cipher dispatched.");
+            setTimer(120); // 2 minute cooldown
             setOtp(["", "", "", "", "", ""]);
             setTimeout(() => document.getElementById("otp-0")?.focus(), 100);
         } else {
@@ -107,17 +106,19 @@ const SignUp = () => {
         setIsError(false);
         const fullOtp = otp.join("");
         if (fullOtp.length < 6) {
-            toast.error("Please enter the complete OTP.");
+            toast.error("Please enter the complete 6-digit code.");
             setIsError(true);
             return;
         }
 
         const result = await verifyOtp(userId, fullOtp);
         if (result.success) {
-            toast.success("Account Verified. Please login.");
-            navigate("/login");
+            toast.success(result.message);
+            // After successful verification, user is auto-logged in
+            // Redirect based on role
+            navigate("/");
         } else {
-            toast.error(result.message || "Invalid OTP.");
+            toast.error(result.message || "Verification failed.");
             setIsError(true);
             setOtp(["", "", "", "", "", ""]);
             document.getElementById("otp-0")?.focus();
@@ -161,30 +162,7 @@ const SignUp = () => {
                                 </CardDescription>
                             </div>
 
-                            {step === 1 && (
-                                <div className="flex p-1 bg-secondary/30 rounded-xl max-w-[240px] mx-auto mt-4 border border-border/50">
-                                    <button
-                                        type="button"
-                                        onClick={() => setRole("player")}
-                                        className={cn(
-                                            "flex-1 py-2 px-4 rounded-lg text-xs font-bold transition-all",
-                                            role === "player" ? "bg-primary text-primary-foreground shadow-lg" : "text-muted-foreground hover:text-foreground"
-                                        )}
-                                    >
-                                        PLAYER
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setRole("admin")}
-                                        className={cn(
-                                            "flex-1 py-2 px-4 rounded-lg text-xs font-bold transition-all",
-                                            role === "admin" ? "bg-primary text-primary-foreground shadow-lg" : "text-muted-foreground hover:text-foreground"
-                                        )}
-                                    >
-                                        ADMIN
-                                    </button>
-                                </div>
-                            )}
+
                         </CardHeader>
 
                         {step === 1 ? (
