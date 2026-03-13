@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "server": "nodemon backend/server.js",
     "start": "node backend/server.js",
-    "seed": "node backend/force-seed.js"
+    "seed": "node backend/scripts/force-seed.js",
+    "reset-admin": "node backend/reset-admin.js"
   },
   "overrides": {
     "react": "$react",

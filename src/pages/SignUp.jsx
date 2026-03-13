@@ -151,7 +151,7 @@ const SignUp = () => {
                     <>
                         <CardHeader className="space-y-4 pt-10 px-8 text-center">
                             <div className="mx-auto w-16 h-16 rounded-2xl flex items-center justify-center relative bg-white/5 border border-white/10 shadow-lg">
-                                <img src="/nexus_chess_logo.png" alt="ChessMaster" className="w-8 h-8 object-contain" />
+                                <img src="/logo.png" alt="ChessMaster" className="w-8 h-8 object-contain" />
                             </div>
                             <div className="space-y-1">
                                 <CardTitle className="text-3xl font-bold tracking-tight">

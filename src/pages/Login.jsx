@@ -72,7 +72,7 @@ const Login = () => {
             <Card className="w-full max-w-[440px] bg-card/40 backdrop-blur-2xl border border-border rounded-[2rem] relative z-10 p-2 shadow-2xl transition-all border-t-white/10">
                 <CardHeader className="space-y-4 pt-12 px-10 text-center">
                     <div className="mx-auto w-20 h-20 rounded-2xl flex items-center justify-center relative bg-white/5 border border-white/10 shadow-lg mb-4">
-                        <img src="/nexus_chess_logo.png" alt="ChessMaster" className="w-10 h-10 object-contain" />
+                        <img src="/logo.png" alt="ChessMaster" className="w-10 h-10 object-contain" />
                     </div>
                     <div className="space-y-1">
                         <CardTitle className="text-3xl font-bold tracking-tight">

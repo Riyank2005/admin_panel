@@ -4,8 +4,15 @@ import Admin from '../models/Admin.js';
 
 const connectDB = async () => {
     try {
-        const mongoUri = config.mongoURI || process.env.MONGO_URI || process.env.MONGODB_URI || 'mongodb://localhost:27017/chess-admin';
-        console.log(`[DB] 🔗 Connecting to MongoDB (${mongoUri.includes('localhost') ? mongoUri : '[REDACTED_URI]'} )`);
+        const mongoUri = process.env.MONGO_URI || process.env.MONGODB_URI || config.mongoURI;
+        
+        if (!mongoUri || mongoUri.includes('localhost') && process.env.NODE_ENV === 'production') {
+            console.error('[DB] ❌ CRITICAL: No Cloud MongoDB URI provided for production!');
+            if (process.env.NODE_ENV === 'production') process.exit(1);
+        }
+
+        const isAtlas = mongoUri.includes('mongodb+srv');
+        console.log(`[DB] 🔗 Connecting to ${isAtlas ? 'MongoDB Atlas (Cloud)' : 'Local MongoDB'}...`);
 
         const conn = await mongoose.connect(mongoUri, {
             serverSelectionTimeoutMS: 5000,
@@ -14,19 +21,20 @@ const connectDB = async () => {
         });
 
         console.log(`[DB] ✅ MongoDB Connected: ${conn.connection.host}`);
+        console.log(`[DB] 📂 Database Name: ${conn.connection.name}`);
 
-        // Initialization: Ensure Master Admin exists in the connected database
+        // Initialization: Ensure Master Admin exists
         try {
             const adminCount = await Admin.countDocuments();
             if (adminCount === 0) {
                 console.log('[INIT] 👑 No administrators detected. Bootstrapping master account...');
                 await Admin.create({
-                    username: 'admin',
+                    username: process.env.ADMIN_USERNAME || 'admin',
                     email: process.env.ADMIN_EMAIL || 'admin@example.com',
-                    password: 'adminpassword123', // Master Default Password
+                    password: process.env.ADMIN_PASSWORD || 'adminpassword123',
                     clearanceLevel: 'SUPER_ADMIN'
                 });
-                console.log('[INIT] ✅ Master Admin created: admin / adminpassword123');
+                console.log(`[INIT] ✅ Master Admin created in ${conn.connection.name}`);
             } else {
                 console.log(`[INIT] 🛡️  Registry active: ${adminCount} administrator(s) verified.`);
             }
@@ -36,9 +44,10 @@ const connectDB = async () => {
 
     } catch (error) {
         console.error(`[DB] ❌ MongoDB Connection Error: ${error.message}`);
-        console.error(`[DB] ⚠️  Server will continue but database features may not work`);
-        console.error(`[DB] 📋 Ensure MongoDB is running: mongod`);
-        // Don't exit - allow server to run without database for quick testing
+        if (error.message.includes('IP not whitelisted')) {
+            console.error(`[DB] 🛡️  RESTRICTION: Your IP is not whitelisted in MongoDB Atlas.`);
+        }
+        console.error(`[DB] ⚠️  Fatal database error. Some features will be unavailable.`);
     }
 };
 

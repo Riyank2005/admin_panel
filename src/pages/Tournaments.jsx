@@ -107,7 +107,7 @@ export default function Tournaments() {
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(22);
       doc.setFont("helvetica", "bold");
-      doc.text("NEXUS PRO: TACTICAL INTELLIGENCE", 15, 25);
+      doc.text("CHESS ADMIN: TACTICAL INTELLIGENCE", 15, 25);
 
       doc.setFontSize(10);
       doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
@@ -153,7 +153,7 @@ export default function Tournaments() {
       doc.setTextColor(100, 100, 100);
       doc.text("Confidential Tactical Data. Authorized Admin Personnel Only.", 15, finalY);
 
-      doc.save(`NEXUS_REPORT_${tournament.name.replace(/\s+/g, '_')}.pdf`);
+      doc.save(`CHESS_REPORT_${tournament.name.replace(/\s+/g, '_')}.pdf`);
       toast.success("Tactical Report generated and downloaded.");
     } catch (error) {
       console.error("PDF Export Error:", error);

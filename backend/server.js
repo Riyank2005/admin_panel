@@ -213,6 +213,83 @@ app.get('/api/socket/status', (req, res) => {
     });
 });
 
+// Serve static files from root 'public' directory (e.g., favicon)
+app.use(express.static(path.join(process.cwd(), 'public')));
+
+// Root Route - Tactical Status Dashboard
+app.get('/', (req, res) => {
+    res.send(`
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>NEXUS PRO | API Terminal</title>
+            <style>
+                body { 
+                    background: #020617; 
+                    color: #94a3b8; 
+                    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    height: 100vh;
+                    margin: 0;
+                    overflow: hidden;
+                }
+                .container {
+                    border: 1px solid #1e293b;
+                    padding: 2rem;
+                    background: rgba(15, 23, 42, 0.8);
+                    box-shadow: 0 0 40px rgba(56, 189, 248, 0.1);
+                    border-radius: 8px;
+                    max-width: 600px;
+                    width: 90%;
+                    position: relative;
+                }
+                .status-line {
+                    display: flex;
+                    align-items: center;
+                    margin-bottom: 1rem;
+                }
+                .dot {
+                    height: 10px;
+                    width: 10px;
+                    background-color: #10b981;
+                    border-radius: 50%;
+                    display: inline-block;
+                    margin-right: 10px;
+                    box-shadow: 0 0 10px #10b981;
+                    animation: pulse 2s infinite;
+                }
+                h1 { color: #f8fafc; font-size: 1.2rem; margin: 0; letter-spacing: 2px; }
+                p { font-size: 0.9rem; line-height: 1.6; }
+                .meta { color: #38bdf8; font-size: 0.8rem; border-top: 1px solid #1e293b; padding-top: 1rem; margin-top: 1rem; }
+                @keyframes pulse {
+                    0% { opacity: 1; }
+                    50% { opacity: 0.4; }
+                    100% { opacity: 1; }
+                }
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="status-line">
+                    <span class="dot"></span>
+                    <h1>CHESS ADMIN PANEL: MASTER CONTROL ONLINE</h1>
+                </div>
+                <p>Tactical API Gateway is active and receiving commands. Secure authorization is required for high-level operations.</p>
+                <div class="meta">
+                    [SYSTEM STATUS: OPERATIONAL]<br>
+                    [VITE_FRONTEND: http://localhost:5173]<br>
+                    [API_ROOT: /api/ping]
+                </div>
+            </div>
+        </body>
+        </html>
+    `);
+});
+
 // Routes
 app.post('/api/auth/admin/login', loginAdmin);
 app.use('/api/auth', authRoutes);
