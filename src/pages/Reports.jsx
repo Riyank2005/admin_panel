@@ -60,44 +60,26 @@ export default function Reports() {
     total: 0,
     pages: 0,
   });
-  const [userReports] = useState([
-    {
-      id: "REP_001",
-      reporter: "Magnus_C",
-      reported: "Cheater123",
-      reason: "Engine use",
-      status: "pending",
-      date: "2024-01-20",
-    },
-    {
-      id: "REP_002",
-      reporter: "Hikaru_N",
-      reported: "ToxicPlayer",
-      reason: "Harassment",
-      status: "pending",
-      date: "2024-01-20",
-    },
-    {
-      id: "REP_003",
-      reporter: "Ding_L",
-      reported: "Spammer99",
-      reason: "Spam",
-      status: "reviewed",
-      date: "2024-01-19",
-    },
-    {
-      id: "REP_004",
-      reporter: "Ian_N",
-      reported: "BadSport",
-      reason: "Stalling",
-      status: "resolved",
-      date: "2024-01-18",
-    },
-  ]);
+  const [userReports, setUserReports] = useState([]);
+
 
   useEffect(() => {
     fetchAuditLogs();
+    fetchUserReports();
   }, [filters, pagination.page]);
+
+  const fetchUserReports = async () => {
+    try {
+      const headers = { 'Authorization': `Bearer ${user?.token}` };
+      const response = await fetch('/api/reports', { headers });
+      if (!response.ok) throw new Error("Failed to fetch reports");
+      const data = await response.json();
+      setUserReports(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error('Reports fetch error:', err);
+    }
+  };
+
 
   const buildQueryParams = () => {
     const params = new URLSearchParams();
@@ -231,6 +213,59 @@ export default function Reports() {
     setSearchQuery("");
     setPagination((prev) => ({ ...prev, page: 1 }));
   };
+
+  const updateReportStatus = async (reportId, status) => {
+    try {
+      const response = await fetch(`/api/reports/${reportId}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${user?.token}`
+        },
+        body: JSON.stringify({ status })
+      });
+
+      if (!response.ok) throw new Error("Status update failed");
+      toast.success(`Protocol ${status} engaged`);
+      fetchUserReports();
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const handleBanFromReport = async (userId, reportId) => {
+    const reason = window.prompt("Confirm Ban Protocol - Enter Reason:");
+    if (!reason) return;
+
+    try {
+      // 1. Dispatch Ban
+      await fetch("/api/users/management/ban", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${user?.token}`
+        },
+        body: JSON.stringify({ userId, reason })
+      });
+
+      // 2. Resolve Report
+      await fetch(`/api/reports/${reportId}/resolve`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${user?.token}`
+        },
+        body: JSON.stringify({ resolution: `Banned: ${reason}` })
+      });
+
+      toast.success("Ban deployed and report resolved");
+      fetchUserReports();
+      fetchAuditLogs();
+    } catch (err) {
+      toast.error("Protocol failure: " + err.message);
+    }
+  };
+
 
   const renderStatusBadge = (status) => {
     switch (status) {
@@ -496,11 +531,13 @@ export default function Reports() {
                         </span>
                       </TableCell>
                       <TableCell className="font-black text-white/80 uppercase text-xs tracking-tighter">
-                        {report.reporter}
+                        {report.reporter?.username || "Platform"}
                       </TableCell>
+
                       <TableCell className="font-black text-rose-500 uppercase text-xs tracking-tighter">
-                        {report.reported}
+                        {report.reported?.username || "Unknown"}
                       </TableCell>
+
                       <TableCell>
                         <Badge
                           variant="outline"
@@ -524,26 +561,33 @@ export default function Reports() {
                           <Button
                             variant="ghost"
                             size="icon"
+                            onClick={() => updateReportStatus(report._id, 'reviewed')}
                             className="h-10 w-10 text-white/30 hover:text-white hover:bg-white/10 rounded-xl transition-all border border-transparent hover:border-white/10"
+                            title="Mark as Reviewed"
                           >
                             <Eye className="h-4 w-4" />
                           </Button>
                           <Button
                             variant="ghost"
                             size="icon"
+                            onClick={() => updateReportStatus(report._id, 'resolved')}
                             className="h-10 w-10 text-white/30 hover:text-emerald-500 hover:bg-white/10 rounded-xl transition-all border border-transparent hover:border-white/10"
+                            title="Resolve Report"
                           >
                             <CheckCircle className="h-4 w-4" />
                           </Button>
                           <Button
                             variant="ghost"
                             size="icon"
+                            onClick={() => handleBanFromReport(report.reported?._id, report._id)}
                             className="h-10 w-10 text-white/10 hover:text-rose-500 hover:bg-white/10 rounded-xl transition-all border border-transparent hover:border-white/20"
+                            title="Bypass Direct Ban"
                           >
                             <Ban className="h-4 w-4" />
                           </Button>
                         </div>
                       </TableCell>
+
                     </TableRow>
                   ))}
                 </TableBody>

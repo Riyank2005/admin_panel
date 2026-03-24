@@ -136,3 +136,43 @@ export const getUserDetails = async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 };
+
+export const bulkBanUsers = async (req, res) => {
+    try {
+        const { userIds, reason, days = 30 } = req.body;
+        const banExpires = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+
+        await Promise.all(userIds.map(userId => 
+            UserManagement.findOneAndUpdate(
+                { playerId: userId },
+                { status: 'BANNED', reason, banExpires, lastModifiedBy: req.user._id },
+                { upsert: true }
+            )
+        ));
+
+        await createAuditEntry(req, 'BAN', userIds.join(','), `Bulk ban for: ${reason}`);
+        res.json({ message: `${userIds.length} users banned` });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+export const bulkWarnUsers = async (req, res) => {
+    try {
+        const { userIds, reason } = req.body;
+
+        await Promise.all(userIds.map(userId => 
+            UserManagement.findOneAndUpdate(
+                { playerId: userId },
+                { $inc: { warnings: 1 }, lastModifiedBy: req.user._id },
+                { upsert: true }
+            )
+        ));
+
+        await createAuditEntry(req, 'BAN', userIds.join(','), `Bulk warning: ${reason}`);
+        res.json({ message: `${userIds.length} users warned` });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+

@@ -25,7 +25,8 @@ import "../styles/game.css";
 export default function Settings() {
   const { user } = useAuth();
   const [maintenanceMode, setMaintenanceMode] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [isSettingsLoading, setIsSettingsLoading] = useState(false);
+
   const [settings, setSettings] = useState({
     platformRules: {
       termsUrl: 'https://chessmaster.io/legal/terms',
@@ -72,15 +73,17 @@ export default function Settings() {
 
       if (response.ok) {
         const data = await response.json();
-        setSettings(prev => ({ ...prev, ...data }));
+        setSettings(prev => ({ ...prev, ...(data || {}) }));
       }
+
     } catch (error) {
       console.error('Failed to load settings:', error);
     }
   };
 
   const saveSettings = async () => {
-    setLoading(true);
+    setIsSettingsLoading(true);
+
     try {
       const response = await fetch('/api/system', {
         method: 'PUT',
@@ -100,8 +103,9 @@ export default function Settings() {
       console.error('Failed to save settings:', error);
       toast.error('Failed to save settings');
     } finally {
-      setLoading(false);
+      setIsSettingsLoading(false);
     }
+
   };
 
   const updateSetting = (category, key, value) => {
@@ -144,10 +148,11 @@ export default function Settings() {
               <Lock className="h-4 w-4 mr-2 text-rose-400" />
               API
             </Button>
-            <Button onClick={saveSettings} disabled={loading} className="rounded-xl px-5 h-10 bg-gradient-to-r from-indigo-500 to-cyan-400 text-white font-semibold shadow-lg neon-button">
+            <Button onClick={saveSettings} disabled={isSettingsLoading} className="rounded-xl px-5 h-10 bg-gradient-to-r from-indigo-500 to-cyan-400 text-white font-semibold shadow-lg neon-button">
               <Save className="h-4 w-4 mr-2" />
-              {loading ? 'Saving...' : 'Save Changes'}
+              {isSettingsLoading ? 'Saving...' : 'Save Changes'}
             </Button>
+
           </div>
         </div>
       </div>

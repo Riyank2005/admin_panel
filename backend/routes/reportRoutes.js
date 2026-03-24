@@ -3,8 +3,11 @@ import {
     createReport,
     getMyReports,
     submitAppeal,
-    getAllReports
+    getAllReports,
+    updateReportStatus,
+    resolveReport
 } from '../controllers/reportController.js';
+
 import { protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
@@ -17,5 +20,10 @@ router.route('/')
 
 router.get('/my-reports', getMyReports);
 router.put('/:id/appeal', submitAppeal);
+
+// Admin only routes
+router.patch('/:id/status', updateReportStatus);
+router.post('/:id/resolve', resolveReport);
+
 
 export default router;

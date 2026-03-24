@@ -34,8 +34,9 @@ export default function ApiKeys() {
   const fetchKeys = async () => {
     try {
       setLoading(true);
-      const response = await fetch("/api/api-keys", {
+      const response = await fetch("/api/admin/api-keys", {
         headers: { "Authorization": `Bearer ${user?.token}` }
+
       });
       if (!response.ok) throw new Error("Failed to fetch API keys");
 
@@ -51,8 +52,9 @@ export default function ApiKeys() {
   const handleCreate = async (e) => {
     e.preventDefault();
     try {
-      const response = await fetch("/api/api-keys", {
+      const response = await fetch("/api/admin/api-keys", {
         method: "POST",
+
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${user?.token}`
@@ -74,8 +76,9 @@ export default function ApiKeys() {
 
   const handleRevoke = async (keyId) => {
     try {
-      const response = await fetch("/api/api-keys/revoke", {
+      const response = await fetch("/api/admin/api-keys/revoke", {
         method: "POST",
+
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${user?.token}`

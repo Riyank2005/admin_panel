@@ -71,9 +71,6 @@ export const submitAppeal = async (req, res) => {
     }
 };
 
-// @desc    Get all reports (Admin only)
-// @route   GET /api/reports
-// @access  Private/Admin
 export const getAllReports = async (req, res) => {
     try {
         const reports = await Report.find({})
@@ -85,3 +82,50 @@ export const getAllReports = async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 };
+
+// @desc    Update report status (Admin only)
+// @route   PATCH /api/reports/:id/status
+// @access  Private/Admin
+export const updateReportStatus = async (req, res) => {
+    try {
+        const { status, resolution } = req.body;
+        const report = await Report.findById(req.params.id);
+
+        if (!report) {
+            return res.status(404).json({ message: 'Report not found' });
+        }
+
+        report.status = status;
+        if (resolution) report.resolution = resolution;
+        
+        await report.save();
+        res.json(report);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// @desc    Resolve report (Admin only)
+// @route   POST /api/reports/:id/resolve
+// @access  Private/Admin
+export const resolveReport = async (req, res) => {
+    try {
+        const { resolution, action } = req.body;
+        const report = await Report.findById(req.params.id);
+
+        if (!report) {
+            return res.status(404).json({ message: 'Report not found' });
+        }
+
+        report.status = 'resolved';
+        report.resolution = resolution;
+        report.resolvedAt = Date.now();
+        report.resolvedBy = req.user._id;
+        
+        await report.save();
+        res.json(report);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+

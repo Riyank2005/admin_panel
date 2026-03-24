@@ -7,8 +7,13 @@ import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 
 export function ApiKeyManager({ onClose }) {
-  const { user } = useAuth();
-  const [keys, setKeys] = useState([]);
+  const auth = useAuth();
+  console.log('ApiKeyManager: auth context:', auth);
+  
+  const { user } = auth || {};
+  const [apiKeys, setApiKeys] = useState([]);
+
+
   const [loading, setLoading] = useState(true);
   const [newName, setNewName] = useState("");
 
@@ -21,7 +26,10 @@ export function ApiKeyManager({ onClose }) {
         });
         if (!res.ok) throw new Error('Failed to fetch API keys');
         const data = await res.json();
-        if (mounted) setKeys(data.keys || []);
+        if (mounted) {
+          const fetchedKeys = Array.isArray(data.keys) ? data.keys : [];
+          setApiKeys(fetchedKeys);
+        }
       } catch (err) {
         console.error(err);
         toast.error('Failed to load API keys');
@@ -32,6 +40,7 @@ export function ApiKeyManager({ onClose }) {
     fetchKeys();
     return () => { mounted = false; };
   }, [user?.token]);
+
 
   const createKey = async () => {
     if (!newName.trim()) return toast.error('Enter a name for the key');
@@ -44,8 +53,9 @@ export function ApiKeyManager({ onClose }) {
       if (!res.ok) throw new Error('Failed to create API key');
       const data = await res.json();
       toast.success('API key created');
-      setKeys(prev => [data.key, ...prev]);
+      setApiKeys(prev => [data.key, ...prev]);
       setNewName("");
+
     } catch (err) {
       console.error(err);
       toast.error('Failed to create API key');
@@ -73,18 +83,19 @@ export function ApiKeyManager({ onClose }) {
               <div className="mt-4">
                 {loading ? (
                   <p>Loading...</p>
-                ) : keys.length === 0 ? (
+                ) : !Array.isArray(apiKeys) || apiKeys.length === 0 ? (
                   <p>No API keys</p>
                 ) : (
                   <ul className="space-y-2">
-                    {keys.map(k => (
-                      <li key={k._id} className="font-mono text-sm">
-                        {k.name} - {k.key?.slice(0, 8)}...
+                    {apiKeys.map(k => (
+                      <li key={k?._id || Math.random()} className="font-mono text-sm">
+                        {k?.name} - {k?.key?.slice(0, 8)}...
                       </li>
                     ))}
                   </ul>
                 )}
               </div>
+
             </CardContent>
           </Card>
 

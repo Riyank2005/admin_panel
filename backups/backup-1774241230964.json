@@ -1,0 +1,425 @@
+{
+  "metadata": {
+    "createdAt": "2026-03-23T04:47:10.966Z",
+    "options": {
+      "users": true,
+      "games": true,
+      "settings": true,
+      "notifications": true,
+      "auditLogs": true
+    },
+    "version": "1.0.0"
+  },
+  "data": {
+    "players": [
+      {
+        "_id": "69c0bc8d1054727b3a16b85c",
+        "username": "Magnus_C",
+        "email": "magnus@chess.com",
+        "phone": "1234567890",
+        "password": "$2b$10$6kNCtTUlgx.9EQu4uIh1M.u2jE7HufcZyLUP32/B/f2SVa14N47UG",
+        "elo": 2800,
+        "games": 500,
+        "wins": 450,
+        "losses": 30,
+        "draws": 20,
+        "status": "active",
+        "isShadowBanned": false,
+        "isVerified": true,
+        "otpAttempts": 0,
+        "city": "Oslo",
+        "country": "Norway",
+        "fairPlayRiskScore": 0,
+        "averageAccuracy": 0,
+        "notificationPreferences": {
+          "email": true,
+          "sms": false,
+          "push": true,
+          "critical": true,
+          "warning": true,
+          "info": false
+        },
+        "avatar": "",
+        "privacySettings": {
+          "showEmail": false,
+          "showOnlineStatus": true,
+          "showGameHistory": true
+        },
+        "settings": {
+          "theme": "dark",
+          "boardStyle": "classic",
+          "sounds": true,
+          "timeControl": "10+5"
+        },
+        "twoFactorAuth": {
+          "enabled": false
+        },
+        "friends": [],
+        "blockedUsers": [],
+        "skillModel": {
+          "tacticsScore": 1200,
+          "endgameScore": 1200,
+          "openingScore": 1200,
+          "timeManagementScore": 1200,
+          "consistencyScore": 0,
+          "aggressionIndex": 50,
+          "knowledgeGaps": [],
+          "trainingStreak": 0,
+          "totalXP": 0,
+          "level": 1
+        },
+        "createdAt": "2026-03-23T04:07:41.998Z",
+        "updatedAt": "2026-03-23T04:07:41.998Z",
+        "__v": 0
+      },
+      {
+        "_id": "69c0bc8d1054727b3a16b85f",
+        "username": "Riyank12344",
+        "email": "riyank@chess.com",
+        "phone": "1234567893",
+        "password": "$2b$10$cDFdkEPsFN9hr.lpeNgrrOlZcyiJlnKUxqgQQYM99oXm2cQA9N2ne",
+        "elo": 2600,
+        "games": 350,
+        "wins": 320,
+        "losses": 25,
+        "draws": 5,
+        "status": "active",
+        "isShadowBanned": false,
+        "isVerified": true,
+        "otpAttempts": 0,
+        "city": "New Delhi",
+        "country": "India",
+        "fairPlayRiskScore": 0,
+        "averageAccuracy": 0,
+        "notificationPreferences": {
+          "email": true,
+          "sms": false,
+          "push": true,
+          "critical": true,
+          "warning": true,
+          "info": false
+        },
+        "avatar": "",
+        "privacySettings": {
+          "showEmail": false,
+          "showOnlineStatus": true,
+          "showGameHistory": true
+        },
+        "settings": {
+          "theme": "dark",
+          "boardStyle": "classic",
+          "sounds": true,
+          "timeControl": "10+5"
+        },
+        "twoFactorAuth": {
+          "enabled": false
+        },
+        "friends": [],
+        "blockedUsers": [],
+        "skillModel": {
+          "tacticsScore": 1200,
+          "endgameScore": 1200,
+          "openingScore": 1200,
+          "timeManagementScore": 1200,
+          "consistencyScore": 0,
+          "aggressionIndex": 50,
+          "knowledgeGaps": [],
+          "trainingStreak": 0,
+          "totalXP": 0,
+          "level": 1
+        },
+        "createdAt": "2026-03-23T04:07:42.000Z",
+        "updatedAt": "2026-03-23T04:07:42.000Z",
+        "__v": 0
+      },
+      {
+        "_id": "69c0bc8d1054727b3a16b85d",
+        "username": "Hikaru_N",
+        "email": "hikaru@chess.com",
+        "phone": "1234567891",
+        "password": "$2b$10$AE26p4xdBrlgQ6B8VDed4ulZuO9sz8P2VHxJ1dx7sMC0BmoG555kG",
+        "elo": 2750,
+        "games": 450,
+        "wins": 400,
+        "losses": 35,
+        "draws": 15,
+        "status": "active",
+        "isShadowBanned": false,
+        "isVerified": true,
+        "otpAttempts": 0,
+        "city": "St. Louis",
+        "country": "USA",
+        "fairPlayRiskScore": 0,
+        "averageAccuracy": 0,
+        "notificationPreferences": {
+          "email": true,
+          "sms": false,
+          "push": true,
+          "critical": true,
+          "warning": true,
+          "info": false
+        },
+        "avatar": "",
+        "privacySettings": {
+          "showEmail": false,
+          "showOnlineStatus": true,
+          "showGameHistory": true
+        },
+        "settings": {
+          "theme": "dark",
+          "boardStyle": "classic",
+          "sounds": true,
+          "timeControl": "10+5"
+        },
+        "twoFactorAuth": {
+          "enabled": false
+        },
+        "friends": [],
+        "blockedUsers": [],
+        "skillModel": {
+          "tacticsScore": 1200,
+          "endgameScore": 1200,
+          "openingScore": 1200,
+          "timeManagementScore": 1200,
+          "consistencyScore": 0,
+          "aggressionIndex": 50,
+          "knowledgeGaps": [],
+          "trainingStreak": 0,
+          "totalXP": 0,
+          "level": 1
+        },
+        "createdAt": "2026-03-23T04:07:42.000Z",
+        "updatedAt": "2026-03-23T04:07:42.000Z",
+        "__v": 0
+      },
+      {
+        "_id": "69c0bc8d1054727b3a16b85e",
+        "username": "Cheater123",
+        "email": "cheater@chess.com",
+        "phone": "1234567892",
+        "password": "$2b$10$BOfBodroEwFoTvY6v7bR8.uXQQpKh7ZyE91TCBBShZt/50DTHcBlG",
+        "elo": 2500,
+        "games": 300,
+        "wins": 280,
+        "losses": 15,
+        "draws": 5,
+        "status": "banned",
+        "isShadowBanned": false,
+        "isVerified": true,
+        "otpAttempts": 0,
+        "city": "Unknown",
+        "country": "Unknown",
+        "fairPlayRiskScore": 95,
+        "averageAccuracy": 0,
+        "notificationPreferences": {
+          "email": true,
+          "sms": false,
+          "push": true,
+          "critical": true,
+          "warning": true,
+          "info": false
+        },
+        "avatar": "",
+        "privacySettings": {
+          "showEmail": false,
+          "showOnlineStatus": true,
+          "showGameHistory": true
+        },
+        "settings": {
+          "theme": "dark",
+          "boardStyle": "classic",
+          "sounds": true,
+          "timeControl": "10+5"
+        },
+        "twoFactorAuth": {
+          "enabled": false
+        },
+        "friends": [],
+        "blockedUsers": [],
+        "skillModel": {
+          "tacticsScore": 1200,
+          "endgameScore": 1200,
+          "openingScore": 1200,
+          "timeManagementScore": 1200,
+          "consistencyScore": 0,
+          "aggressionIndex": 50,
+          "knowledgeGaps": [],
+          "trainingStreak": 0,
+          "totalXP": 0,
+          "level": 1
+        },
+        "createdAt": "2026-03-23T04:07:42.000Z",
+        "updatedAt": "2026-03-23T04:07:42.000Z",
+        "__v": 0
+      }
+    ],
+    "admins": [
+      {
+        "_id": "69b39a8971c495c302d698f0",
+        "username": "admin",
+        "email": "admin@example.com",
+        "password": "$2b$10$YjKqtPWkn4Gr2x3sIxiMOOhfp.SdQVR1kSysvH/0E4lwJetIPPfdO",
+        "clearanceLevel": "SUPER_ADMIN",
+        "twoFactorEnabled": false,
+        "twoFactorBackupCodes": [],
+        "notificationPreferences": {
+          "email": true,
+          "sms": false,
+          "push": true,
+          "critical": true,
+          "warning": true,
+          "info": false
+        },
+        "createdAt": "2026-03-13T05:03:05.546Z",
+        "updatedAt": "2026-03-13T05:06:44.904Z",
+        "__v": 0
+      },
+      {
+        "_id": "69b39b8043cb0f58d0819f31",
+        "username": "Riyank",
+        "email": "riyank12@gmail.com",
+        "password": "$2b$10$Ur0KT4qiZ2tDgFBF5Ld1qe33225ReRA5pyUSrGyzDjtSxkrpLFoYq",
+        "phone": "Riyank",
+        "clearanceLevel": "SUPER_ADMIN",
+        "twoFactorEnabled": true,
+        "twoFactorBackupCodes": [
+          "7UVL2I8K",
+          "X1KLW9MS",
+          "5IXE693K",
+          "IADG84JK",
+          "XVNROFWW",
+          "3H1BUPM2",
+          "P2L9T9T7",
+          "LBR2AJ38"
+        ],
+        "notificationPreferences": {
+          "email": true,
+          "sms": false,
+          "push": true,
+          "critical": true,
+          "warning": true,
+          "info": false
+        },
+        "createdAt": "2026-03-13T05:07:12.825Z",
+        "updatedAt": "2026-03-19T08:21:03.075Z",
+        "__v": 2,
+        "lastLogin": "2026-03-19T08:21:03.074Z",
+        "twoFactorSecret": "D7ZGHHNFHEQQSBXS2F4Q23YSA6A45OVB"
+      }
+    ],
+    "games": [],
+    "tournaments": [],
+    "settings": [],
+    "apiKeys": [],
+    "tasks": [
+      {
+        "_id": "69b772e60ec5f27d14ffe548",
+        "name": "daily clean",
+        "description": "user ",
+        "taskType": "RESET",
+        "schedule": "00",
+        "enabled": true,
+        "nextRun": "2026-03-16T03:04:02.842Z",
+        "status": "COMPLETED",
+        "createdAt": "2026-03-16T03:03:02.850Z",
+        "updatedAt": "2026-03-16T03:03:14.132Z",
+        "__v": 0,
+        "lastRun": "2026-03-16T03:03:12.085Z"
+      }
+    ],
+    "notifications": [],
+    "auditLogs": [
+      {
+        "_id": "69b39c3a43cb0f58d0819fec",
+        "adminId": "69b39b8043cb0f58d0819f31",
+        "adminName": "Riyank",
+        "action": "TOURNAMENT_CREATE",
+        "target": "SYSTEM",
+        "details": "Created tournament: csl",
+        "ipAddress": "::1",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0",
+        "createdAt": "2026-03-13T05:10:18.012Z",
+        "updatedAt": "2026-03-13T05:10:18.012Z",
+        "__v": 0
+      },
+      {
+        "_id": "69b39c3a43cb0f58d0819fee",
+        "adminId": "69b39b8043cb0f58d0819f31",
+        "adminName": "Riyank",
+        "action": "TOURNAMENT_CREATE",
+        "target": "SYSTEM",
+        "details": "Created tournament: csl",
+        "ipAddress": "::1",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0",
+        "createdAt": "2026-03-13T05:10:18.081Z",
+        "updatedAt": "2026-03-13T05:10:18.081Z",
+        "__v": 0
+      },
+      {
+        "_id": "69b39c3a43cb0f58d0819ff6",
+        "adminId": "69b39b8043cb0f58d0819f31",
+        "adminName": "Riyank",
+        "action": "TOURNAMENT_CREATE",
+        "target": "SYSTEM",
+        "details": "Created tournament: csl",
+        "ipAddress": "::1",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0",
+        "createdAt": "2026-03-13T05:10:18.970Z",
+        "updatedAt": "2026-03-13T05:10:18.970Z",
+        "__v": 0
+      },
+      {
+        "_id": "69b39c3f43cb0f58d0819ffe",
+        "adminId": "69b39b8043cb0f58d0819f31",
+        "adminName": "Riyank",
+        "action": "TOURNAMENT_UPDATE",
+        "target": "SYSTEM",
+        "details": "Updated status of csl to registering",
+        "ipAddress": "::1",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0",
+        "createdAt": "2026-03-13T05:10:23.304Z",
+        "updatedAt": "2026-03-13T05:10:23.304Z",
+        "__v": 0
+      },
+      {
+        "_id": "69c0bbc61054727b3a16b821",
+        "adminId": "69b39b8043cb0f58d0819f31",
+        "adminName": "Riyank",
+        "action": "TOURNAMENT_DELETE",
+        "target": "SYSTEM",
+        "details": "Deleted tournament: csl",
+        "ipAddress": "::1",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0",
+        "createdAt": "2026-03-23T04:04:24.609Z",
+        "updatedAt": "2026-03-23T04:04:24.609Z",
+        "__v": 0
+      },
+      {
+        "_id": "69c0bbcb1054727b3a16b829",
+        "adminId": "69b39b8043cb0f58d0819f31",
+        "adminName": "Riyank",
+        "action": "TOURNAMENT_DELETE",
+        "target": "SYSTEM",
+        "details": "Deleted tournament: csl",
+        "ipAddress": "::1",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0",
+        "createdAt": "2026-03-23T04:04:27.012Z",
+        "updatedAt": "2026-03-23T04:04:27.012Z",
+        "__v": 0
+      },
+      {
+        "_id": "69c0bbcc1054727b3a16b831",
+        "adminId": "69b39b8043cb0f58d0819f31",
+        "adminName": "Riyank",
+        "action": "TOURNAMENT_DELETE",
+        "target": "SYSTEM",
+        "details": "Deleted tournament: csl",
+        "ipAddress": "::1",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0",
+        "createdAt": "2026-03-23T04:04:28.481Z",
+        "updatedAt": "2026-03-23T04:04:28.481Z",
+        "__v": 0
+      }
+    ]
+  }
+}

@@ -6,8 +6,11 @@ import {
     unbanUser,
     suspendUser,
     warnUser,
-    getUserDetails
+    getUserDetails,
+    bulkBanUsers,
+    bulkWarnUsers
 } from '../controllers/userManagementController.js';
+
 
 const router = express.Router();
 
@@ -17,5 +20,8 @@ router.post('/ban', protect, admin, banUser);
 router.post('/unban', protect, admin, unbanUser);
 router.post('/suspend', protect, admin, suspendUser);
 router.post('/warn', protect, admin, warnUser);
+router.post('/bulk-ban', protect, admin, bulkBanUsers);
+router.post('/bulk-warn', protect, admin, bulkWarnUsers);
+
 
 export default router;

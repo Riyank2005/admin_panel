@@ -16,9 +16,13 @@ import gameModRoutes from './routes/gameModRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import apiKeyRoutes from './routes/apiKeyRoutes.js';
 import taskRoutes from './routes/taskRoutes.js';
-import admin2faRoutes from './routes/admin2faRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
 import tournamentRoutes from './routes/tournamentRoutes.js';
+
+
 import reportRoutes from './routes/reportRoutes.js';
+import backupRoutes from './routes/backupRoutes.js';
+
 import { loginAdmin } from './controllers/adminAuthController.js';
 
 
@@ -192,12 +196,14 @@ app.set('trust proxy', 1);
 app.get('/api/ping', (req, res) => {
     res.json({
         status: 'ChessMaster Online',
+        version: '1.0.1 (Backup Patch + Adjusted Routes)',
         timestamp: new Date().toISOString(),
         uptime: process.uptime(),
         activeConnections: global.activeUsers.size,
         activeAdmins: global.activeAdmins.size
     });
 });
+
 
 // Serve minimal OpenAPI JSON for docs
 app.get('/api/docs', (req, res) => {
@@ -297,14 +303,18 @@ app.use('/api/game-moderation', gameModRoutes);
 app.use('/api/games', gameRoutes);
 app.use('/api/users/management', userManagementRoutes);
 app.use('/api/notifications', notificationRoutes);
-app.use('/api/api-keys', apiKeyRoutes);
+app.use('/api/admin', adminRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/system', systemRoutes);
 app.use('/api/audit', auditRoutes);
-app.use('/api/admin/2fa', admin2faRoutes);
 app.use('/api/tournaments', tournamentRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/backup', backupRoutes);
+
+
+
+
 
 // --- Production: Serving Frontend ---
 if (process.env.NODE_ENV === 'production') {
